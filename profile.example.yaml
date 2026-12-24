@@ -1,0 +1,22 @@
+# Copy to profile.yaml (git ignores it) and replace every [bracketed] value.
+# This file is the single source of truth about you. Leave phone and email out:
+# its contents are sent to the LLM.
+name: "[Your Name]"
+degree: "[Your degree]"
+college: "[Your college]"
+graduation_year: 2026
+cgpa: 0.0  # out of 10
+skills:
+  - "[Skill]"
+links:
+  github: "https://github.com/[your-username]"
+projects:
+  - name: "[Project name]"
+    stack: ["[Tool]"]
+    bullets:
+      - "[What you built and the result]"
+internship:
+  company: "[Company]"
+  role: "[Role]"
+  bullets:
+    - "[What you did and the result]"
