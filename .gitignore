@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+.pytest_cache/
+dist/
+
+# Private: never commit these
+.env
+profile.yaml
+*.db
+credentials*.json
+client_secret*.json
+token*.json
