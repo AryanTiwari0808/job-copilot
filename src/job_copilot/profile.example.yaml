@@ -1,0 +1,48 @@
+# Your profile. A kit may only claim what is written here, so be complete and exact.
+# This file stays on your computer (it is in .gitignore). Replace every value below.
+
+name: Maya Rao
+email: maya.rao@example.com
+phone: "+1 555 0100"
+links:
+  - https://github.com/example-maya
+
+headline: Backend engineer who builds data-heavy Python services
+years_experience: 5
+
+skills: [Python, FastAPI, PostgreSQL, Docker, AWS, Redis, SQL, Git, pytest]
+
+# Dates are YYYY or YYYY-MM. Leave out `end` for your current job.
+# Put one achievement with its real numbers on each highlight line.
+experience:
+  - title: Backend Engineer
+    company: Northwind Labs
+    start: 2022-03
+    highlights:
+      - Built a FastAPI ingestion service that handles 2 million events a day
+      - Cut p95 API latency by 40% by adding Redis caching and fixing slow PostgreSQL queries
+      - Moved 12 services to Docker on AWS with no planned downtime
+  - title: Junior Developer
+    company: Bluepeak Software
+    start: 2020-01
+    end: 2022-02
+    highlights:
+      - Wrote SQL reports in Python that saved the finance team 6 hours a week
+      - Raised pytest coverage of the billing module from 35% to 85%
+
+projects:
+  - name: Tidewatch
+    description: Open-source Python tool that alerts on unusual cloud costs
+    url: https://github.com/example-maya/tidewatch
+
+education:
+  - BSc Computer Science, Example University, 2019
+
+preferences:
+  roles: [Backend Engineer, Platform Engineer]
+  locations: [Berlin]
+  work_modes: [remote, hybrid]
+  min_salary: EUR 70,000
+  notes: Prefers small teams
+
+weekly_goal: 5   # applications a week
