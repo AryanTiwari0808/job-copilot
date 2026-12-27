@@ -73,6 +73,8 @@ _ORDINARY = {
     "bachelor", "bachelors", "master", "masters", "internship", "honors", "honours",
 }  # fmt: skip
 
+_KNOWN_TECH = {name.lower() for group in GROUPS for name in group}
+
 Number = tuple[float, str]
 
 
@@ -110,14 +112,14 @@ class _Check:
 
     def run(self) -> list[Issue]:
         self._structure()
-        self._resume_text("summary", self.kit.summary, self.profile_numbers)
+        self._claims("summary", self.kit.summary, self.profile_numbers)
         for n, bullet in enumerate(self.kit.bullets, 1):
             where = f"bullet {n}"
             source = self.evidence.get(bullet.source)
             if source is None:
                 self._error(where, f"cites evidence '{bullet.source}', which is not in the profile")
             allowed = _numbers(source) if source else self.profile_numbers
-            self._resume_text(where, bullet.text, allowed)
+            self._claims(where, bullet.text, allowed)
         self._email()
         for where, text in self._parts():
             self._placeholders(where, text)
@@ -164,9 +166,6 @@ class _Check:
 
     # --- Facts ---
 
-    def _resume_text(self, where: str, text: str, allowed: set[Number]) -> None:
-        self._claims(where, text, allowed, hedged=False)
-
     def _email(self) -> None:
         body = self.kit.body
         for where, text in (("subject", self.kit.subject), ("email", body)):
@@ -191,43 +190,36 @@ class _Check:
             if unknown and not _contains(company, greeting["name"]):
                 self._error("email", f"greets '{' '.join(names)}', who is not in the posting")
 
-    def _claims(self, where: str, text: str, allowed: set[Number], hedged: bool) -> None:
+    def _claims(self, where: str, text: str, allowed: set[Number], hedged: bool = False) -> None:
         """Text that says something about the candidate, so only the profile can back it."""
         self._numbers_known(where, text, allowed, self.years)
         wanted = self.job.fields.required_skills + self.job.fields.nice_skills
-        known_tech = {n.lower() for g in GROUPS for n in g}
-        claimed = find_skills(text)
-        claimed += [
-            s for s in wanted if s.lower() not in known_tech and len(s) > 2 and mentions(text, s)
-        ]
-        for skill in dict.fromkeys(claimed):
-            if any(same_skill(skill, s) for s in self.skills) or mentions(self.own_text, skill):
-                continue
-            if self._part_of_job_name(text, skill):
+        other = [s for s in wanted if s.lower() not in _KNOWN_TECH and len(s) > 2]
+        for skill in dict.fromkeys(find_skills(text) + [s for s in other if mentions(text, s)]):
+            proven = any(same_skill(skill, s) for s in self.skills)
+            if proven or mentions(self.own_text, skill) or self._part_of_job_name(text, skill):
                 continue
             message = f"mentions {skill}, which is not in your profile"
             # A word outside the technology list may be a fair description, such as "API design".
-            if hedged or skill.lower() not in known_tech:
-                self._warn(where, message)
-            else:
-                self._error(where, message)
+            soft = hedged or skill.lower() not in _KNOWN_TECH
+            self._add("warning" if soft else "error", where, message)
 
     def _part_of_job_name(self, text: str, skill: str) -> bool:
         """'I am applying for the Kubernetes Engineer role' claims nothing about Kubernetes."""
-        for name in (self.job.fields.title, self.job.fields.company):
-            if name and mentions(name, skill):
-                text = re.sub(re.escape(name), " ", text, flags=re.I)
+        text = self._without_job_name(text)
         return skill not in find_skills(text) and not mentions(text, skill)
+
+    def _without_job_name(self, text: str) -> str:
+        for name in filter(None, (self.job.fields.title, self.job.fields.company)):
+            text = re.sub(re.escape(name), " ", text, flags=re.I)
+        return text
 
     def _numbers_known(
         self, where: str, text: str, allowed: set[Number], years: set[float]
     ) -> None:
         for contact in (_URL, _EMAIL, _PHONE):  # _contacts looks at these
             text = contact.sub(" ", text)
-        for name in (self.job.fields.title, self.job.fields.company):
-            if name:
-                text = re.sub(re.escape(name), " ", text, flags=re.I)
-
+        text = self._without_job_name(text)
         if _TALK.search(text):
             text = _MINUTES.sub(" ", text)  # "could we talk for 20 minutes" is not a fact
 
@@ -244,12 +236,8 @@ class _Check:
             if not _supported(_parse(match), allowed):
                 self._error(where, f"uses the number '{match[0].strip()}', which is not supported")
         for word in re.findall(r"\b[a-z]+\b", text.lower()):
-            value = _WORDS.get(word)
-            if (
-                value
-                and not _supported((value, ""), allowed)
-                and not _contains(self.own_text, word)
-            ):
+            counted = word in _WORDS and not _supported((_WORDS[word], ""), allowed)
+            if counted and not _contains(self.own_text, word):
                 self._warn(where, f"says '{word}'; check that count")
 
     def _contacts(self, where: str, text: str) -> None:

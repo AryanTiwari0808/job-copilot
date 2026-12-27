@@ -170,18 +170,8 @@ class ClaudeBrain:
             )
         except (ValidationError, json.JSONDecodeError) as err:
             raise BrainError("Claude's answer was cut off or malformed. Try again.") from err
-        except anthropic.AuthenticationError as err:
-            raise BrainError("Claude rejected the API key. Check ANTHROPIC_API_KEY.") from err
-        except anthropic.NotFoundError as err:
-            raise BrainError(f"Model '{self.model}' was not found. Check COPILOT_MODEL.") from err
-        except anthropic.RateLimitError as err:
-            raise BrainError("Claude's rate limit was reached. Wait a minute, then retry.") from err
-        except anthropic.APIStatusError as err:
-            raise BrainError(
-                f"Claude returned an error ({err.status_code}): {err.message}"
-            ) from err
-        except anthropic.APIConnectionError as err:
-            raise BrainError("Could not reach Claude. Check your connection.") from err
+        except (anthropic.APIStatusError, anthropic.APIConnectionError) as err:
+            raise BrainError(self._explain(err)) from err
         except (anthropic.AnthropicError, TypeError) as err:
             # The SDK reports missing credentials only when the first request is built.
             if "auth" in str(err).lower() or "credential" in str(err).lower():
@@ -192,6 +182,17 @@ class ClaudeBrain:
         if response.stop_reason != "end_turn" or response.parsed_output is None:
             raise BrainError(f"Claude gave no usable answer ({response.stop_reason}). Try again.")
         return response.parsed_output
+
+    def _explain(self, err: anthropic.APIError) -> str:
+        if isinstance(err, anthropic.APIConnectionError):
+            return "Could not reach Claude. Check your connection."
+        known = {
+            401: "Claude rejected the API key. Check ANTHROPIC_API_KEY.",
+            404: f"Model '{self.model}' was not found. Check COPILOT_MODEL.",
+            429: "Claude's rate limit was reached. Wait a minute, then retry.",
+        }
+        code = err.status_code
+        return known.get(code, f"Claude returned an error ({code}): {err.message}")
 
 
 def get_brain(settings: Settings) -> Brain:

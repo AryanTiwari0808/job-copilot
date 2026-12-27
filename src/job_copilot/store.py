@@ -60,6 +60,10 @@ class Store:
         finally:
             db.close()
 
+    def _rows(self, query: str, *args: object) -> list[sqlite3.Row]:
+        with self._db() as db:
+            return db.execute(query, args).fetchall()
+
     @staticmethod
     def _job(row: sqlite3.Row) -> Job:
         data = dict(row)
@@ -81,43 +85,31 @@ class Store:
         now: datetime | None = None,
     ) -> Job:
         at = (now or utcnow()).isoformat()
+        data = fields.model_dump_json()
+        row = (url, url_key, data, posting, Status.SAVED, duplicate_of, at, at)
         with self._db() as db:
-            cur = db.execute(
+            job_id = db.execute(
                 "INSERT INTO jobs (url, url_key, fields, posting, status, duplicate_of,"
                 " created_at, status_at) VALUES (?,?,?,?,?,?,?,?)",
-                (
-                    url,
-                    url_key,
-                    fields.model_dump_json(),
-                    posting,
-                    Status.SAVED,
-                    duplicate_of,
-                    at,
-                    at,
-                ),
-            )
-            job_id = cur.lastrowid
+                row,
+            ).lastrowid
             db.execute(
                 "INSERT INTO events (job_id, status, at) VALUES (?,?,?)", (job_id, Status.SAVED, at)
             )
         return self.get(job_id)
 
     def get(self, job_id: int) -> Job:
-        with self._db() as db:
-            row = db.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
-        if row is None:
+        rows = self._rows("SELECT * FROM jobs WHERE id = ?", job_id)
+        if not rows:
             raise NotFound(f"There is no job {job_id}. See `copilot list`.")
-        return self._job(row)
+        return self._job(rows[0])
 
     def by_url_key(self, url_key: str) -> Job | None:
-        with self._db() as db:
-            row = db.execute("SELECT * FROM jobs WHERE url_key = ?", (url_key,)).fetchone()
-        return self._job(row) if row else None
+        rows = self._rows("SELECT * FROM jobs WHERE url_key = ?", url_key)
+        return self._job(rows[0]) if rows else None
 
     def all(self) -> list[Job]:
-        with self._db() as db:
-            rows = db.execute("SELECT * FROM jobs ORDER BY id").fetchall()
-        return [self._job(r) for r in rows]
+        return [self._job(r) for r in self._rows("SELECT * FROM jobs ORDER BY id")]
 
     def save_fields(self, job_id: int, fields: JobFields) -> Job:
         return self._update(job_id, None, fields=fields.model_dump_json())
@@ -163,9 +155,8 @@ class Store:
         return self.get(job_id)
 
     def events(self, job_id: int | None = None) -> list[Event]:
-        query, args = "SELECT job_id, status, note, at FROM events", ()
-        if job_id is not None:
-            query, args = query + " WHERE job_id = ?", (job_id,)
-        with self._db() as db:
-            rows = db.execute(query + " ORDER BY id", args).fetchall()
+        query = (
+            "SELECT job_id, status, note, at FROM events WHERE job_id = ? OR ? IS NULL ORDER BY id"
+        )
+        rows = self._rows(query, job_id, job_id)
         return [Event.model_validate(dict(r)) for r in rows]

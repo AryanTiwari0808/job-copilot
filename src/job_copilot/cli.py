@@ -142,15 +142,7 @@ def edit(
     deadline: Annotated[str | None, typer.Option(help="YYYY-MM-DD")] = None,
 ) -> None:
     """Correct a field that was read wrongly. An empty value clears it."""
-    given = {
-        "title": title,
-        "company": company,
-        "location": location,
-        "contact_name": contact_name,
-        "contact_email": contact_email,
-        "deadline": deadline,
-    }
-    changes = {k: v for k, v in given.items() if v is not None}
+    changes = {k: v for k, v in locals().items() if k != "job_id" and v is not None}
     if not changes:
         raise CopilotError("Name at least one field, for example --company 'Acme'.")
     for key in changes.keys() - {"title", "company"}:
