@@ -86,7 +86,8 @@ def resume_prompt(job: object, profile: object, evidence: object, feedback: str)
 
 Pick the 3 to 6 pieces of evidence that matter most to this job. Each bullet rests on exactly one
 evidence item: put its id in `source` and use only the numbers in that item. Start each bullet
-with a past-tense verb ("Built", "Cut"). Use the job's own words where they are true of the candidate.
+with a past-tense verb ("Built", "Cut"). Use the job's own words where they are
+true of the candidate.
 
 {FACT_RULES}
 {feedback}
