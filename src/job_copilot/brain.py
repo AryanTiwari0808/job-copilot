@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import time
 from typing import Literal, Protocol, TypeVar
 
 import anthropic
@@ -25,7 +26,8 @@ from .errors import BrainError
 
 log = logging.getLogger("job_copilot")
 GEMINI_TIMEOUT = 90  # seconds for one try
-GEMINI_TRIES = 2
+GEMINI_BACKUP = "gemini-3.5-flash-lite"  # lighter; used while the chosen model is busy
+BUSY_PAUSE = 600  # seconds to stay on the backup before trying the chosen model again
 _BUSY = {408, 500, 502, 503, 504}
 _NETWORK_ERRORS = (httpx.HTTPError, httpx2.HTTPError)  # the SDK uses httpx2 when it is installed
 _TIMEOUTS = (httpx.TimeoutException, httpx2.TimeoutException)
@@ -58,6 +60,8 @@ class GeminiBrain:
 
     def __init__(self, model: str, client: genai.Client | None = None):
         self.model = model
+        self.backup: str | None = GEMINI_BACKUP if model != GEMINI_BACKUP else None
+        self._busy_until = 0.0
         if client is None:
             key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
             if not key:
@@ -82,10 +86,7 @@ class GeminiBrain:
             response_mime_type="application/json",
             response_json_schema=shape,
         )
-        if not self.model.startswith(("gemini-2", "gemini-1")):  # thinking levels came with 3
-            level = genai_types.ThinkingLevel(effort.upper())
-            config.thinking_config = genai_types.ThinkingConfig(thinking_level=level)
-        response = self._generate(prompt, config)
+        response = self._generate(prompt, config, effort)
         reason = response.candidates[0].finish_reason if response.candidates else None
         if reason != genai_types.FinishReason.STOP or not response.text:
             shown = reason.value if reason else "blocked"
@@ -96,34 +97,48 @@ class GeminiBrain:
             raise BrainError("Gemini's answer was malformed. Try again.") from err
 
     def _generate(
-        self, prompt: str, config: genai_types.GenerateContentConfig
+        self, prompt: str, config: genai_types.GenerateContentConfig, effort: Effort
     ) -> genai_types.GenerateContentResponse:
-        """One request, tried again once if Gemini is busy or the connection fails."""
-        for attempt in range(1, GEMINI_TRIES + 1):
+        """One request. If that fails, a second one, on the backup when the model is busy."""
+        resting = self.backup and time.monotonic() < self._busy_until
+        model = self.backup if resting else self.model
+        for last_try in (False, True):
+            config.thinking_config = None
+            if not model.startswith(("gemini-2", "gemini-1")):  # thinking levels came with 3
+                level = genai_types.ThinkingLevel(effort.upper())
+                config.thinking_config = genai_types.ThinkingConfig(thinking_level=level)
+            busy = True
             try:
                 return self.client.models.generate_content(
-                    model=self.model, contents=prompt, config=config
+                    model=model, contents=prompt, config=config
                 )
             except genai_errors.APIError as err:
-                problem, cause, retry = self._explain(err), err, err.code in _BUSY
+                problem, cause = self._explain(err, model), err
+                retry = err.code in _BUSY
             except _TIMEOUTS as err:
                 problem = (
-                    f"Gemini did not answer within {GEMINI_TIMEOUT} seconds. "
+                    f"{model} did not answer within {GEMINI_TIMEOUT} seconds. "
                     "Run `copilot check` to see what is slow."
                 )
                 cause, retry = err, True
             except _NETWORK_ERRORS as err:
                 problem, cause, retry = "Could not reach Gemini. Check your connection.", err, True
-            if not retry or attempt == GEMINI_TRIES:
+                busy = False
+            if not retry or last_try:
                 raise BrainError(problem) from cause
-            log.warning("%s Trying once more...", problem)
+            if busy and self.backup and model != self.backup:
+                self._busy_until = time.monotonic() + BUSY_PAUSE
+                model = self.backup
+            log.warning("%s Trying %s...", problem, model)
         raise AssertionError("unreachable")
 
-    def _explain(self, err: genai_errors.APIError) -> str:
+    def _explain(self, err: genai_errors.APIError, model: str) -> str:
         if err.code in (401, 403) or "api key" in (err.message or "").lower():
             return "Gemini rejected the API key. Check GEMINI_API_KEY."
         if err.code == 404:
-            return f"Model '{self.model}' was not found. Check COPILOT_MODEL."
+            return f"Model '{model}' was not found. Check COPILOT_MODEL."
+        if err.code == 503:
+            return f"{model} is busy on Google's side."
         if err.code == 429:
             return "Gemini's rate limit was reached. Wait a minute; free keys also have daily caps."
         return f"Gemini returned an error ({err.code}): {err.message}"

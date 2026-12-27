@@ -9,6 +9,7 @@ import httpx
 import httpx2
 import pytest
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 
 from job_copilot.brain import ClaudeBrain, GeminiBrain, get_brain
@@ -175,7 +176,7 @@ def test_gemini_timeouts_are_retried_once_and_reported(caplog):
         with pytest.raises(BrainError, match="copilot check"):
             GeminiBrain("gemini-3.8-flash", client).ask("s", "u", EmailPart)
         assert client.calls == 2
-    assert "Trying once more" in caplog.text
+    assert "Trying gemini-3.5-flash-lite" in caplog.text
 
 
 def test_gemini_retry_rules():
@@ -184,6 +185,28 @@ def test_gemini_retry_rules():
         with pytest.raises(BrainError):
             brain.ask("s", "u", EmailPart)
         assert len(seen) == tries
+
+
+def test_a_busy_model_hands_over_to_the_backup():
+    used = []
+
+    class Busy:
+        def generate_content(self, model, **kwargs):
+            used.append(model)
+            if model == "gemini-3.8-flash":
+                raise genai_errors.ServerError(503, {"error": {"message": "overloaded"}})
+            candidate = types.Candidate(
+                content=types.Content(parts=[types.Part(text=json.dumps(ANSWER))]),
+                finish_reason="STOP",
+            )
+            return types.GenerateContentResponse(candidates=[candidate])
+
+    client = Busy()
+    client.models = client
+    brain = GeminiBrain("gemini-3.8-flash", client)
+    assert brain.ask("s", "u", EmailPart) == EmailPart(**ANSWER)
+    brain.ask("s", "u", EmailPart)  # goes straight to the backup for a while
+    assert used == ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]
 
 
 def test_missing_gemini_key_explains_what_to_do(tmp_path):

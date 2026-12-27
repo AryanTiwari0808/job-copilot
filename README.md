@@ -105,6 +105,9 @@ Set these in `.env` or the environment.
 | `COPILOT_BRAIN` | `gemini` (default), `claude`, or `demo` for the offline rules |
 | `COPILOT_HOME` | Folder for your private files (default: the current one) |
 
+When the chosen Gemini model is busy, the app says so and uses `gemini-3.5-flash-lite` for the next
+10 minutes.
+
 ## Development
 
 ```bash
