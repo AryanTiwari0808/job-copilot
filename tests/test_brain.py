@@ -155,6 +155,37 @@ def test_gemini_failures_become_readable_errors(setup, message):
         gemini(**setup)[0].ask("s", "u", EmailPart)
 
 
+class _Flaky:
+    """Stands in for the SDK client: fails with each given error in turn, then hangs up."""
+
+    def __init__(self, *problems):
+        self.models, self.problems, self.calls = self, list(problems), 0
+
+    def generate_content(self, **kwargs):
+        self.calls += 1
+        problem = self.problems.pop(0)
+        if isinstance(problem, Exception):
+            raise problem
+        return problem
+
+
+def test_gemini_timeouts_are_retried_once_and_reported(caplog):
+    for kind in (httpx, httpx2):
+        client = _Flaky(kind.ReadTimeout("slow"), kind.ReadTimeout("slow"))
+        with pytest.raises(BrainError, match="copilot check"):
+            GeminiBrain("gemini-3.8-flash", client).ask("s", "u", EmailPart)
+        assert client.calls == 2
+    assert "Trying once more" in caplog.text
+
+
+def test_gemini_retry_rules():
+    for status, tries in ((503, 2), (429, 1), (403, 1)):
+        brain, seen = gemini(status=status)
+        with pytest.raises(BrainError):
+            brain.ask("s", "u", EmailPart)
+        assert len(seen) == tries
+
+
 def test_missing_gemini_key_explains_what_to_do(tmp_path):
     with pytest.raises(BrainError, match="GEMINI_API_KEY"):
         get_brain(Settings(tmp_path, "gemini", "gemini-3.8-flash"))

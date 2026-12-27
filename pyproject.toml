@@ -19,6 +19,7 @@ dependencies = [
     "google-auth-oauthlib>=1.2",
     "google-genai>=3,<4",
     "httpx>=0.27",
+    "httpx2",  # what the Anthropic and Gemini SDKs use underneath
     "pydantic>=2.7",
     "python-dotenv>=1.0",
     "pyyaml>=6.0",

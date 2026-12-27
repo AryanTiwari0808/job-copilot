@@ -17,7 +17,7 @@ from crewai.llms.base_llm import BaseLLM  # noqa: E402
 from pydantic import BaseModel  # noqa: E402
 
 from . import prompts  # noqa: E402
-from .brain import Brain  # noqa: E402
+from .brain import Brain, Effort  # noqa: E402
 from .errors import BrainError  # noqa: E402
 from .models import Analysis, EmailPart, Job, Kit, ResumePart  # noqa: E402
 from .profile import Profile  # noqa: E402
@@ -32,6 +32,7 @@ class BrainLLM(BaseLLM):
     """
 
     brain: Any = None
+    effort: str = "medium"
 
     def call(
         self,
@@ -49,7 +50,7 @@ class BrainLLM(BaseLLM):
             messages = [{"role": "user", "content": messages}]
         system = "\n\n".join(m["content"] for m in messages if m["role"] == "system")
         prompt = "\n\n".join(m["content"] for m in messages if m["role"] != "system")
-        return self.brain.ask(system, prompt, response_model).model_dump_json()
+        return self.brain.ask(system, prompt, response_model, self.effort).model_dump_json()
 
     def get_input_tokens_count(
         self, messages: Any, tools: Any = None, response_model: Any = None
@@ -79,12 +80,18 @@ class _KeepNothing:
         return []
 
 
-def _agent(brain: Brain, role: str, goal: str, story: str) -> Agent:
+def _agent(brain: Brain, role: str, goal: str, story: str, effort: Effort = "medium") -> Agent:
     return Agent(
         role=role,
         goal=goal,
         backstory=story,
-        llm=BrainLLM(model=brain.name, provider="custom", brain=brain, context_window_size=200_000),
+        llm=BrainLLM(
+            model=brain.name,
+            provider="custom",
+            brain=brain,
+            effort=effort,
+            context_window_size=200_000,
+        ),
         allow_delegation=False,
         max_retry_limit=0,  # the SDK already retries what is worth retrying
         verbose=False,
@@ -113,7 +120,9 @@ def _profile_data(profile: Profile, *also_hide: str) -> dict:
 
 
 def analyse(brain: Brain, job: Job, profile: Profile) -> Analysis:
-    analyst = _agent(brain, prompts.ANALYST_ROLE, prompts.ANALYST_GOAL, prompts.ANALYST_STORY)
+    analyst = _agent(
+        brain, prompts.ANALYST_ROLE, prompts.ANALYST_GOAL, prompts.ANALYST_STORY, effort="low"
+    )
     task = Task(
         description=prompts.score_prompt(_job_data(job), _profile_data(profile)),
         expected_output="Three scores, strengths, gaps, and a short reason.",

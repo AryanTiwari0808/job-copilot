@@ -77,7 +77,9 @@ def add(
         text = sys.stdin.read()
         if not text.strip():
             raise CopilotError("Nothing was pasted.")
-    job, is_new = _pilot().add(url, text)
+    pilot = _pilot()
+    with err_out.status("Reading the posting..."):
+        job, is_new = pilot.add(url, text)
     if not is_new:
         out.print(f"[yellow]You already have this link as job {job.id}.[/yellow]")
     _print_job(job)
@@ -205,6 +207,21 @@ def draft(
     pilot.draft(job_id, to, force, again)
     out.print(f"Draft saved for {message['To'] or 'no recipient yet'}. Nothing was sent.")
     out.print(f"Open Gmail, review it, press Send, then run `copilot status {job_id} applied`.")
+
+
+@app.command()
+def check(
+    url: Annotated[str | None, typer.Argument(help="Also time this job link")] = None,
+) -> None:
+    """Find out what is slow: your connection, a job site, or the AI model."""
+    from .check import run_checks
+
+    slow = False
+    for name, seconds, problem in run_checks(load_settings(), url):
+        color = "red" if problem else "yellow" if seconds > 15 else "green"
+        slow = slow or bool(problem) or seconds > 15
+        out.print(f"[{color}]{seconds:6.1f}s[/{color}]  {escape(name)}  {escape(problem or 'ok')}")
+    out.print("Something above is slow or failing." if slow else "Everything looks healthy.")
 
 
 @app.command("gmail-login")

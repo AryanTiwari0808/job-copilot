@@ -49,6 +49,18 @@ def test_cli_edit_kit(settings, monkeypatch):
     assert "99%" in result.output and "error" in result.output
 
 
+def test_check_reports_each_step(settings, monkeypatch):
+    from job_copilot import check
+
+    def broken(*_):
+        raise OSError("no route")
+
+    monkeypatch.setattr(check, "_connect", broken)
+    result = run(app, ["check"])
+    assert result.exit_code == 0 and "no route" in result.output and "low" in result.output
+    assert "slow or failing" in result.output
+
+
 def test_demo_command():
     result = run(app, ["demo"])
     assert result.exit_code == 0 and "Fact check passed" in result.output

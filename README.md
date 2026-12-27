@@ -59,6 +59,7 @@ allow sending, but this code only calls `drafts.create`, and a test fails if sen
 | `copilot draft <id>` | Save the email as a Gmail draft; `--dry-run` only prints it |
 | `copilot status <id> applied` | Record where it stands; `--note "..."` is kept in the history |
 | `copilot today` | What to do next, most urgent first, and your weekly count |
+| `copilot check [link]` | Time each step, to find out what is slow or failing |
 | `copilot ui` | The tracker page, in your browser |
 | `copilot serve` | The HTTP API on `127.0.0.1:8000`, documented at `/docs` |
 
@@ -118,6 +119,7 @@ ruff check . && ruff format --check .
 | `brain.py`, `prompts.py`, `demo.py` | Gemini and Claude, the prompts, and the offline stand-in |
 | `crew.py` | The CrewAI agents |
 | `checker.py`, `skills.py` | The fact checker |
+| `check.py` | The timings behind `copilot check` |
 | `gmail.py` | `drafts.create`, and nothing else |
 | `store.py` | SQLite |
 

@@ -8,11 +8,13 @@ offline with fixed rules.
 from __future__ import annotations
 
 import json
+import logging
 import os
 from typing import Literal, Protocol, TypeVar
 
 import anthropic
 import httpx
+import httpx2
 from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types as genai_types
@@ -21,6 +23,12 @@ from pydantic import BaseModel, ValidationError
 from .config import Settings
 from .errors import BrainError
 
+log = logging.getLogger("job_copilot")
+GEMINI_TIMEOUT = 90  # seconds for one try
+GEMINI_TRIES = 2
+_BUSY = {408, 500, 502, 503, 504}
+_NETWORK_ERRORS = (httpx.HTTPError, httpx2.HTTPError)  # the SDK uses httpx2 when it is installed
+_TIMEOUTS = (httpx.TimeoutException, httpx2.TimeoutException)
 T = TypeVar("T", bound=BaseModel)
 Effort = Literal["low", "medium", "high"]
 
@@ -57,9 +65,10 @@ class GeminiBrain:
                     "No Gemini key found. Set GEMINI_API_KEY in .env, "
                     "or set COPILOT_BRAIN=demo to try the tool offline."
                 )
+            # The SDK retries silently, so `_generate` does it instead and says so.
             options = genai_types.HttpOptions(
-                timeout=180_000,  # milliseconds
-                retry_options=genai_types.HttpRetryOptions(attempts=3),
+                timeout=GEMINI_TIMEOUT * 1000,
+                retry_options=genai_types.HttpRetryOptions(attempts=1),
             )
             client = genai.Client(api_key=key, http_options=options)
         self.client = client
@@ -76,14 +85,7 @@ class GeminiBrain:
         if not self.model.startswith(("gemini-2", "gemini-1")):  # thinking levels came with 3
             level = genai_types.ThinkingLevel(effort.upper())
             config.thinking_config = genai_types.ThinkingConfig(thinking_level=level)
-        try:
-            response = self.client.models.generate_content(
-                model=self.model, contents=prompt, config=config
-            )
-        except genai_errors.APIError as err:
-            raise BrainError(self._explain(err)) from err
-        except httpx.HTTPError as err:
-            raise BrainError("Could not reach Gemini. Check your connection.") from err
+        response = self._generate(prompt, config)
         reason = response.candidates[0].finish_reason if response.candidates else None
         if reason != genai_types.FinishReason.STOP or not response.text:
             shown = reason.value if reason else "blocked"
@@ -92,6 +94,30 @@ class GeminiBrain:
             return schema.model_validate_json(response.text)
         except ValidationError as err:
             raise BrainError("Gemini's answer was malformed. Try again.") from err
+
+    def _generate(
+        self, prompt: str, config: genai_types.GenerateContentConfig
+    ) -> genai_types.GenerateContentResponse:
+        """One request, tried again once if Gemini is busy or the connection fails."""
+        for attempt in range(1, GEMINI_TRIES + 1):
+            try:
+                return self.client.models.generate_content(
+                    model=self.model, contents=prompt, config=config
+                )
+            except genai_errors.APIError as err:
+                problem, cause, retry = self._explain(err), err, err.code in _BUSY
+            except _TIMEOUTS as err:
+                problem = (
+                    f"Gemini did not answer within {GEMINI_TIMEOUT} seconds. "
+                    "Run `copilot check` to see what is slow."
+                )
+                cause, retry = err, True
+            except _NETWORK_ERRORS as err:
+                problem, cause, retry = "Could not reach Gemini. Check your connection.", err, True
+            if not retry or attempt == GEMINI_TRIES:
+                raise BrainError(problem) from cause
+            log.warning("%s Trying once more...", problem)
+        raise AssertionError("unreachable")
 
     def _explain(self, err: genai_errors.APIError) -> str:
         if err.code in (401, 403) or "api key" in (err.message or "").lower():
