@@ -70,6 +70,7 @@ _ORDINARY = {
     "i", "i'm", "i've", "i'd", "i'll", "monday", "tuesday", "wednesday", "thursday", "friday",
     "january", "february", "march", "april", "may", "june", "july", "august", "september",
     "october", "november", "december", "english", "api", "apis", "resume", "cv", "re",
+    "bachelor", "bachelors", "master", "masters", "internship", "honors", "honours",
 }  # fmt: skip
 
 Number = tuple[float, str]

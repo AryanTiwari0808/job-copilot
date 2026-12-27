@@ -113,6 +113,8 @@ def email_prompt(job: object, profile: object, feedback: str) -> str:
 - Say in a sentence why this job fits, using something specific from the posting.
 - Greet contact_name if the job has one, otherwise the hiring team. Do not invent a name.
 - Close by offering to talk, then sign with the candidate's name.
+- Put a blank line after the greeting, between paragraphs, and before the sign-off. Use two or
+  three short paragraphs.
 - 90 to 180 words, plain text. Mention an attached resume at most once.
 
 {FACT_RULES}

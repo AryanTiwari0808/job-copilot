@@ -176,6 +176,15 @@ def test_a_posting_cannot_break_out_of_its_tag(pilot):
     assert "Maya Rao" in pilot.make_kit(job.id).kit.body
 
 
+def test_a_one_block_email_gets_its_lines_back():
+    from job_copilot.crew import lay_out
+
+    block = "Dear Hiring Team, I am applying. I like it, really. Best regards, Maya Rao"
+    laid_out = "Dear Hiring Team,\n\nI am applying. I like it, really.\n\nBest regards,\nMaya Rao"
+    assert lay_out(block) == laid_out
+    assert lay_out(laid_out) == laid_out
+
+
 def test_edit_and_missing_things(pilot):
     pilot.add(text=POSTING)
     assert pilot.edit(1, {"company": "Harbor", "deadline": "2030-01-02"}).fields.company == "Harbor"

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from typing import Any
 
 # Set before CrewAI is imported. Prompts here hold someone's resume, so nothing is reported.
@@ -132,6 +133,16 @@ def analyse(brain: Brain, job: Job, profile: Profile) -> Analysis:
     return _run([analyst], [task])[0]
 
 
+def lay_out(body: str) -> str:
+    """Give an email that came back as one block its greeting and sign-off lines."""
+    body = body.strip()
+    if "\n" in body:
+        return body
+    body = re.sub(r"^((?:Dear|Hi|Hello)\b[^,.!?]{0,60},)\s+", r"\1\n\n", body)
+    closing = r"((?:Best|Kind|Warm) regards|Regards|Sincerely|Yours sincerely|Many thanks),"
+    return re.sub(rf"(?<=[.!?])\s+{closing}\s+(?=[^.]{{1,60}}$)", r"\n\n\1,\n", body)
+
+
 def write_kit(brain: Brain, job: Job, profile: Profile, problems: list[str]) -> Kit:
     # Preferences include a minimum salary, which must not end up in an email.
     job_data, profile_data = _job_data(job), _profile_data(profile, "preferences")
@@ -155,5 +166,8 @@ def write_kit(brain: Brain, job: Job, profile: Profile, problems: list[str]) -> 
     )
     resume, email = _run([strategist, writer], [resume_task, email_task])
     return Kit(
-        summary=resume.summary, bullets=resume.bullets, subject=email.subject, body=email.body
+        summary=resume.summary,
+        bullets=resume.bullets,
+        subject=email.subject,
+        body=lay_out(email.body),
     )

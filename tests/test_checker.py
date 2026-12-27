@@ -141,6 +141,12 @@ def test_empty_parts_are_errors(good_kit, job, profile):
     assert "summary is empty" in found and "subject is empty" in found
 
 
+def test_degree_and_internship_words_need_no_warning(good_kit, job, profile):
+    good_kit.summary = "Engineer with a Bachelor of Science and an Internship in backend work."
+    messages = [i.message for i in check_kit(good_kit, job, profile, TODAY)]
+    assert not any("Bachelor" in m or "Internship" in m for m in messages)
+
+
 def test_unknown_names_get_a_warning(good_kit, job, profile):
     good_kit.body = good_kit.body.replace("I would be glad", "Like Zendaya, I would be glad")
     warnings = [i.message for i in check_kit(good_kit, job, profile, TODAY) if i.level == "warning"]
