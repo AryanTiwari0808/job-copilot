@@ -25,7 +25,7 @@ from .config import Settings
 from .errors import BrainError
 
 log = logging.getLogger("job_copilot")
-GEMINI_TIMEOUT = 90  # seconds for one try
+GEMINI_TIMEOUT = 45  # seconds for one try; healthy answers take far less
 GEMINI_BACKUP = "gemini-3.5-flash-lite"  # lighter; used while the chosen model is busy
 BUSY_PAUSE = 600  # seconds to stay on the backup before trying the chosen model again
 _BUSY = {408, 500, 502, 503, 504}
@@ -137,8 +137,8 @@ class GeminiBrain:
             return "Gemini rejected the API key. Check GEMINI_API_KEY."
         if err.code == 404:
             return f"Model '{model}' was not found. Check COPILOT_MODEL."
-        if err.code == 503:
-            return f"{model} is busy on Google's side."
+        if err.code in (503, 504):
+            return f"{model} is overloaded on Google's side ({err.code})."
         if err.code == 429:
             return "Gemini's rate limit was reached. Wait a minute; free keys also have daily caps."
         return f"Gemini returned an error ({err.code}): {err.message}"
