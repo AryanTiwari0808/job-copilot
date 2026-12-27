@@ -1,0 +1,22 @@
+Title: Data Engineer
+Company: Saltmarsh Analytics
+Location: Hamburg, Germany
+Work mode: hybrid
+Salary: EUR 68,000 - 80,000
+Contact: Lena Vogt, careers@saltmarsh.example
+
+Saltmarsh Analytics reports on water quality for coastal towns. You would own the pipelines that
+bring in sensor data each night.
+
+What you will do
+- Schedule and monitor nightly loads
+- Model sensor data for the reporting team
+- Replace a set of old scripts
+
+What we look for
+- 5+ years with data pipelines
+- Python and SQL
+- Airflow, Spark and dbt
+
+Nice to have
+- Kafka

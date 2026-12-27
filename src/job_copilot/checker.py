@@ -257,7 +257,13 @@ class _Check:
     def _names(self, where: str, text: str) -> None:
         """Unknown employers are errors. Other unknown capitalised words are worth a look."""
         known = f"{self.own_text}\n{self.job_text}"
-        reported: set[str] = set()
+        # An unproven skill already has its own message.
+        reported = {
+            s
+            for s in find_skills(text)
+            for i in self.issues
+            if i.where == where and i.message.startswith(f"mentions {s},")
+        }
         for sentence in _sentences(text):
             for match in _EMPLOYER.finditer(sentence):
                 name = re.sub(r"\s+(?:of|and|&)$", "", match["name"])

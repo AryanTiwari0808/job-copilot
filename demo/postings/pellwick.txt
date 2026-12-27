@@ -1,0 +1,23 @@
+Title: Backend Engineer, Payments
+Company: Pellwick
+Location: Lisbon, Portugal
+Work mode: remote
+Salary: EUR 70,000 - 85,000
+Contact: Tomas Lind, hiring@pellwick.example
+Deadline: 2026-12-12
+
+Pellwick handles card payments for independent bookshops and cinemas. You would join the team that
+owns the ledger and the public API.
+
+What you will do
+- Build FastAPI endpoints for refunds and payouts
+- Speed up the slowest ledger queries
+- Write tests that catch rounding mistakes before customers do
+
+What we look for
+- 3+ years of Python
+- FastAPI, PostgreSQL and pytest
+- Experience with Kafka or RabbitMQ
+
+Nice to have
+- Redis, Docker

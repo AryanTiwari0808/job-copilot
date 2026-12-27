@@ -1,0 +1,23 @@
+Title: Senior Site Reliability Engineer
+Company: Brackenhall Cloud
+Location: Munich, Germany
+Work mode: onsite
+Salary: EUR 95,000 - 115,000
+Contact: Oskar Brandt, sre@brackenhall.example
+
+Brackenhall Cloud hosts software for public libraries. The reliability team keeps three data centres
+running and shares the on-call rota.
+
+What you will do
+- Run our Kubernetes clusters
+- Automate the network with Terraform
+- Lead reviews after an outage
+
+What we look for
+- 8+ years in operations or reliability
+- Kubernetes, Terraform and Golang
+- Prometheus and Linux
+- AWS
+
+Nice to have
+- Ansible

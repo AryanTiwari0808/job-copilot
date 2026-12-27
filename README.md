@@ -127,3 +127,8 @@ ruff check . && ruff format --check .
 | `store.py` | SQLite |
 
 See [PLAN.md](PLAN.md) for the milestones and what is out of scope.
+
+## Demo page
+
+`demo/index.html` is a self-contained page with a made-up person and made-up jobs. Open it in any
+browser. `python demo/build.py` rebuilds it by running the real app with the offline demo rules.
