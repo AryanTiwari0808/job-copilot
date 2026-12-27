@@ -25,7 +25,13 @@ class FakeDraftBox:
 @pytest.fixture(autouse=True)
 def clean_env(monkeypatch, tmp_path):
     """No test may read the developer's own files, key or settings."""
-    for name in ("ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "COPILOT_MODEL"):
+    for name in (
+        "ANTHROPIC_API_KEY",
+        "ANTHROPIC_AUTH_TOKEN",
+        "COPILOT_MODEL",
+        "GEMINI_API_KEY",
+        "GOOGLE_API_KEY",
+    ):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("COPILOT_HOME", str(tmp_path))
     monkeypatch.setenv("COPILOT_BRAIN", "demo")

@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 
 from .errors import CopilotError
 
-DEFAULT_MODEL = "claude-opus-5-6"
+DEFAULT_MODELS = {"gemini": "gemini-3.8-flash", "claude": "claude-opus-5-6", "demo": "demo"}
 
 
 @dataclass(frozen=True)
@@ -44,7 +44,8 @@ def load_settings() -> Settings:
     """COPILOT_HOME (default: the current folder) holds .env, profile.yaml and copilot.db."""
     home = Path(os.environ.get("COPILOT_HOME", ".")).expanduser().resolve()
     load_dotenv(home / ".env")
-    brain = os.environ.get("COPILOT_BRAIN", "claude").strip().lower()
-    if brain not in ("claude", "demo"):
-        raise CopilotError(f"COPILOT_BRAIN must be 'claude' or 'demo', not '{brain}'.")
-    return Settings(home=home, brain=brain, model=os.environ.get("COPILOT_MODEL") or DEFAULT_MODEL)
+    brain = os.environ.get("COPILOT_BRAIN", "gemini").strip().lower()
+    if brain not in DEFAULT_MODELS:
+        raise CopilotError(f"COPILOT_BRAIN must be gemini, claude or demo, not '{brain}'.")
+    model = os.environ.get("COPILOT_MODEL") or DEFAULT_MODELS[brain]
+    return Settings(home=home, brain=brain, model=model)

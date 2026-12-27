@@ -151,7 +151,7 @@ def main() -> None:
         st.error(md(str(err)))
         st.stop()
     if pilot.settings.brain == "demo":
-        st.info("Demo brain: scores and kits come from keyword rules, not from Claude.")
+        st.info("Demo brain: scores and kits come from keyword rules, not from an AI model.")
     if done := st.session_state.pop("done", None):
         st.toast(done)
     add_form(pilot)

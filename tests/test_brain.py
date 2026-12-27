@@ -1,17 +1,20 @@
-"""What we send to Claude and how its answers are handled, over a fake transport."""
+"""What we send to Gemini and Claude and how its answers are handled, over a fake transport."""
 
 from __future__ import annotations
 
 import json
 
 import anthropic
+import httpx
 import httpx2
 import pytest
+from google import genai
+from google.genai import types
 
-from job_copilot.brain import ClaudeBrain, get_brain
-from job_copilot.config import Settings
+from job_copilot.brain import ClaudeBrain, GeminiBrain, get_brain
+from job_copilot.config import Settings, load_settings
 from job_copilot.errors import BrainError
-from job_copilot.models import EmailPart
+from job_copilot.models import EmailPart, JobFields
 
 ANSWER = {"subject": "Hi", "body": "Hello"}
 
@@ -82,3 +85,76 @@ def test_missing_key_explains_what_to_do(key, monkeypatch, tmp_path):
         monkeypatch.setenv("ANTHROPIC_API_KEY", key)
     with pytest.raises(BrainError, match="ANTHROPIC_API_KEY"):
         get_brain(Settings(tmp_path, "claude", "claude-opus-5-6")).ask("s", "u", EmailPart)
+
+
+def gemini(status=200, text=json.dumps(ANSWER), finish="STOP", model="gemini-3.8-flash"):
+    seen = []
+
+    def answer(request):
+        seen.append(request)
+        if status != 200:
+            return httpx.Response(status, json={"error": {"code": status, "message": "nope"}})
+        content = {"role": "model", "parts": [{"text": text}] if text else []}
+        candidates = [{"content": content, "finishReason": finish}] if finish else []
+        return httpx.Response(200, json={"candidates": candidates})
+
+    options = types.HttpOptions(
+        httpx_client=httpx.Client(transport=httpx.MockTransport(answer)),
+        retry_options=types.HttpRetryOptions(attempts=1),
+    )
+    return GeminiBrain(model, genai.Client(api_key="test", http_options=options)), seen
+
+
+def test_gemini_is_the_default(monkeypatch):
+    monkeypatch.delenv("COPILOT_BRAIN")
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    settings = load_settings()
+    assert settings.model == "gemini-3.8-flash"
+    assert isinstance(get_brain(settings), GeminiBrain)
+
+
+def test_gemini_request_and_answer():
+    brain, seen = gemini()
+    assert brain.ask("sys", "user", EmailPart, effort="low") == EmailPart(**ANSWER)
+    assert "gemini-3.8-flash:generateContent" in str(seen[0].url)
+    body = json.loads(seen[0].content)
+    assert body["systemInstruction"]["parts"][0]["text"] == "sys"
+    config = body["generationConfig"]
+    assert config["responseMimeType"] == "application/json"
+    assert config["thinkingConfig"] == {"thinking_level": "LOW"}
+
+
+def test_gemini_is_asked_for_every_field():
+    brain, seen = gemini(text='{"title": "Dev", "company": "Acme", "salary": null}')
+    assert brain.ask("s", "u", JobFields).title == "Dev"
+    shape = json.loads(seen[0].content)["generationConfig"]["responseJsonSchema"]
+    assert set(shape["required"]) == set(JobFields.model_fields)
+
+
+def test_older_gemini_models_get_no_thinking_level():
+    brain, seen = gemini(model="gemini-2.5-flash")
+    brain.ask("s", "u", EmailPart)
+    assert "thinkingConfig" not in json.loads(seen[0].content)["generationConfig"]
+
+
+@pytest.mark.parametrize(
+    ("setup", "message"),
+    [
+        ({"status": 403}, "GEMINI_API_KEY"),
+        ({"status": 404}, "COPILOT_MODEL"),
+        ({"status": 429}, "rate limit"),
+        ({"status": 500}, "500"),
+        ({"text": '{"subject": 1}'}, "malformed"),
+        ({"text": '{"subj', "finish": "MAX_TOKENS"}, "MAX_TOKENS"),
+        ({"text": "", "finish": "SAFETY"}, "SAFETY"),
+        ({"finish": None}, "blocked"),
+    ],
+)
+def test_gemini_failures_become_readable_errors(setup, message):
+    with pytest.raises(BrainError, match=message):
+        gemini(**setup)[0].ask("s", "u", EmailPart)
+
+
+def test_missing_gemini_key_explains_what_to_do(tmp_path):
+    with pytest.raises(BrainError, match="GEMINI_API_KEY"):
+        get_brain(Settings(tmp_path, "gemini", "gemini-3.8-flash"))

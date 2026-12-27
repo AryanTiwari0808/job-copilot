@@ -262,7 +262,7 @@ def demo() -> None:
         pilot = Copilot(Settings(home=Path(folder), brain="demo", model="demo"))
         pilot.settings.profile_path.write_text(example_text(), encoding="utf-8")
         posting = (files("job_copilot") / "sample_job.txt").read_text(encoding="utf-8")
-        out.print("[yellow]Made-up person, made-up job, keyword rules instead of Claude.[/yellow]")
+        out.print("[yellow]Made-up person, made-up job, keyword rules instead of AI.[/yellow]")
         out.rule("1. copilot add")
         job, _ = pilot.add(text=posting)
         _print_job(job)

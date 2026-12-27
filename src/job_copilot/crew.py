@@ -26,9 +26,9 @@ from .profile import Profile  # noqa: E402
 class BrainLLM(BaseLLM):
     """Lets CrewAI agents think with our Brain.
 
-    CrewAI's own Anthropic adapter is pinned to an SDK from 2025 and forces `tool_choice` for
-    structured output, which current Claude models reject. This also lets the offline demo brain
-    run through the very same crews.
+    One place then handles every provider's quirks: for example, CrewAI's own Anthropic adapter is
+    pinned to an SDK from 2025 and forces `tool_choice` for structured output, which current Claude
+    models reject. This also lets the offline demo brain run through the very same crews.
     """
 
     brain: Any = None

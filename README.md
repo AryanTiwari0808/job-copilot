@@ -18,14 +18,15 @@ pip install -e ".[dev]"
 copilot demo                     # the whole loop on a made-up job, offline
 ```
 
-The demo uses simple keyword rules in place of Claude, so its scores and texts are basic.
+The demo uses simple keyword rules in place of an AI model, so its scores and texts are basic.
 
 ## Set it up for yourself
 
 1. Run `copilot init`, then replace the example values in `profile.yaml` with your own. A kit may
    only claim what is in this file, so include your real achievements with their numbers.
-2. Give the tool access to Claude: copy `.env.example` to `.env` and paste in an
-   [API key](https://platform.claude.com/settings/keys).
+2. Give the tool access to Gemini: create a key in
+   [Google AI Studio](https://aistudio.google.com/apikey), copy `.env.example` to `.env`, and paste
+   the key after `GEMINI_API_KEY=`.
 3. Connect Gmail (below) when you want drafts. Everything else works without it.
 
 ### Connect Gmail
@@ -66,7 +67,7 @@ Statuses: `saved`, `scored`, `kit_ready` and `drafted` are set for you. `applied
 
 ## How it works
 
-- **Adding** is one Claude call that fills in a form. An email address or contact name that does
+- **Adding** is one Gemini call that fills in a form. An email address or contact name that does
   not appear in the posting is dropped.
 - **Scoring** is a CrewAI job analyst. It rates skills, experience and preferences; Python computes
   the total (50%, 30%, 20%). 70 or more means apply, 50 to 69 maybe, below 50 skip.
@@ -85,8 +86,9 @@ misleading sentence, so **read every kit before you use it**.
 `profile.yaml`, `copilot.db`, `.env` and the Google files stay in this folder and are in
 `.gitignore`. Set `COPILOT_HOME` to keep them somewhere else.
 
-Claude receives the posting and your profile without your email address and phone number. The
-default model, Claude Opus 5.6, requires Anthropic's 30-day data retention. CrewAI's telemetry and
+Gemini receives the posting and your profile without your email address and phone number. On the
+free tier, Google may use what you send to improve its products; the paid tier does not. If you
+switch to Claude, its default model requires Anthropic's 30-day data retention. CrewAI's telemetry and
 its own copy of task outputs are turned off. The API and the page have no login, so they listen on
 this computer only.
 
@@ -96,9 +98,10 @@ Set these in `.env` or the environment.
 
 | Name | Meaning |
 | --- | --- |
-| `ANTHROPIC_API_KEY` | Your Claude key |
-| `COPILOT_MODEL` | Default `claude-opus-5-6`; `claude-sonnet-5-6` costs half as much |
-| `COPILOT_BRAIN` | `claude` (default) or `demo` for the offline rules |
+| `GEMINI_API_KEY` | Your Gemini key |
+| `ANTHROPIC_API_KEY` | Your Claude key, only for `COPILOT_BRAIN=claude` |
+| `COPILOT_MODEL` | Default `gemini-3.8-flash`, or `claude-opus-5-6` with the Claude brain |
+| `COPILOT_BRAIN` | `gemini` (default), `claude`, or `demo` for the offline rules |
 | `COPILOT_HOME` | Folder for your private files (default: the current one) |
 
 ## Development
@@ -112,7 +115,7 @@ ruff check . && ruff format --check .
 | --- | --- |
 | `service.py` | Every action; `cli.py`, `api.py` and `dashboard.py` are thin layers over it |
 | `intake.py` | Links and pasted text to clean postings; duplicates |
-| `brain.py`, `prompts.py`, `demo.py` | Claude, its prompts, and the offline stand-in |
+| `brain.py`, `prompts.py`, `demo.py` | Gemini and Claude, the prompts, and the offline stand-in |
 | `crew.py` | The CrewAI agents |
 | `checker.py`, `skills.py` | The fact checker |
 | `gmail.py` | `drafts.create`, and nothing else |

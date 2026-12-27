@@ -1,7 +1,7 @@
 """The offline demo brain: fixed rules instead of a language model.
 
 It exists so the tests and `copilot demo` run without a key, a network or a bill. It goes through
-the same crews and checker as Claude, but it only matches keywords and fills templates.
+the same crews and checker as Gemini, but it only matches keywords and fills templates.
 """
 
 from __future__ import annotations
