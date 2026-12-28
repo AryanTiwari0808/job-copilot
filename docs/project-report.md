@@ -86,6 +86,11 @@ A visitor presses one button. The real app reads a sample posting, scores it, wr
 Gemini and checks it. A switch, on by default, tells the AI to exaggerate in its first version, so the
 visitor can watch a false claim being caught and rewritten.
 
+Visitors can also use their own details. A job link fills in the posting, and a PDF resume fills in the
+profile. The AI copies facts out of the resume, and anything that is not word for word in the file is
+left out, because the fact checker trusts the profile. Email addresses and phone numbers are removed
+before the text goes to Gemini.
+
 - **Limits:** 40 runs a day in total, 4 for each visitor, one at a time. The counts are kept in memory,
   so they reset when the server restarts. A Gemini key without billing is the real limit on cost.
 - **Privacy:** each run uses a temporary folder that is deleted afterwards. Text goes to Google's
@@ -99,8 +104,8 @@ visitor can watch a false claim being caught and rewritten.
 
 | What | Value | How |
 | --- | --- | --- |
-| Automated tests | 138, with no key or network needed | `pytest` |
-| Tests passing on Windows | 137 | One test checks Unix file permissions, which Windows does not have |
+| Automated tests | 152, with no key or network needed | `pytest` |
+| Tests passing on Windows | 151 | One test checks Unix file permissions, which Windows does not have |
 | Worst wait for one Gemini request | About 94 s, down from 540 s | Worked out from the settings: two tries of 45 s and a 4 s pause, instead of three of 180 s |
 | Memory needed | 188 MB at peak while loading | Measured on Windows |
 

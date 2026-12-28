@@ -141,13 +141,14 @@ browser. `python demo/build.py` rebuilds it by running the real app with the off
 
 ## Live version
 
-`live/` is a small public page that runs the real app with Gemini, with a daily limit.
+`live/` is a small page that runs the real app with Gemini, with a daily limit. A job link fills in the
+posting and a PDF resume fills in the profile.
 
 ```bash
 uvicorn live.app:app      # then open http://localhost:8000
 ```
 
-To host it on [Render](https://render.com)'s free plan, create a Blueprint from this repository; it
+To host it on [Render](https://render.com)'s free plan, which asks for a card, create a Blueprint from this repository; it
 reads `render.yaml` and asks for `GEMINI_API_KEY`. A free key from a Google
 project without billing is enough: `LIVE_CHECK_COUNTRY` closes the page to visitors in the EEA,
 Switzerland and the UK, where [Google's terms](https://ai.google.dev/gemini-api/terms) require a paid

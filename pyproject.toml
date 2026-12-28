@@ -21,6 +21,7 @@ dependencies = [
     "httpx>=0.27",
     "httpx2",  # what the Anthropic and Gemini SDKs use underneath
     "pydantic>=2.7",
+    "pypdf>=5",  # reads resumes for live/
     "python-dotenv>=1.0",
     "pyyaml>=6.0",
     "rich>=13.7",

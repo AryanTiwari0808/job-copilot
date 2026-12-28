@@ -5,7 +5,7 @@ Written 28 December 2026.
 ## Where things stand
 
 - The app is built: add a job, score it, build a kit, check the facts, save a Gmail draft, track it.
-  On Windows 137 of 138 tests pass: `test_token_file_is_private` checks Unix file
+  On Windows 151 of 152 tests pass: `test_token_file_is_private` checks Unix file
   permissions, which Windows does not have.
 - The public demo is live: https://huggingface.co/spaces/AryanTiwari0808/job-copilot-demo
 - `main` holds everything: the app, the demo and this file.
@@ -48,6 +48,7 @@ Pushing to GitHub does not update the Space. Uploading in the browser needs no t
 ## The live version
 
 `live/` runs the real app with Gemini behind one button. It is tested on one PC and **not hosted yet**.
+Render's free plan turned out to ask for a card (28 December), so another host may suit better.
 
 1. In [Google AI Studio](https://aistudio.google.com/apikey), create a free key in a new project
    without billing. The page closes itself to visitors in the EEA, Switzerland and the UK, where
