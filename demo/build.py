@@ -21,7 +21,7 @@ from job_copilot.profile import example_text
 from job_copilot.service import Copilot, verdict
 
 HERE = Path(__file__).parent
-LIVE_URL = ""  # where live/ is hosted; the "Run it live" button stays hidden while this is empty
+LIVE_URL = "https://job-copilot-live.vercel.app"  # empty hides the "Run it live" link
 TODAY = datetime(2026, 12, 10, 12, tzinfo=UTC)
 # (December day, hour, posting, action, note), in the order it happens.
 STEPS = [

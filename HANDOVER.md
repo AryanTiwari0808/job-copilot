@@ -5,7 +5,7 @@ Written 28 December 2026.
 ## Where things stand
 
 - The app is built: add a job, score it, build a kit, check the facts, save a Gmail draft, track it.
-  On Windows 151 of 152 tests pass: `test_token_file_is_private` checks Unix file
+  On Windows 152 of 153 tests pass: `test_token_file_is_private` checks Unix file
   permissions, which Windows does not have.
 - The public demo is live: https://huggingface.co/spaces/AryanTiwari0808/job-copilot-demo
 - `main` holds everything: the app, the demo and this file.
@@ -47,22 +47,17 @@ Pushing to GitHub does not update the Space. Uploading in the browser needs no t
 
 ## The live version
 
-`live/` runs the real app with Gemini behind one button. It is tested on one PC and **not hosted yet**.
-Render's free plan turned out to ask for a card (28 December), so another host may suit better.
+https://job-copilot-live.vercel.app runs the real app with Gemini behind one button. It is on Vercel's free Hobby plan, which
+needed no card. Pushing to GitHub does not update it; the commands are in [README.md](README.md).
 
-1. In [Google AI Studio](https://aistudio.google.com/apikey), create a free key in a new project
-   without billing. The page closes itself to visitors in the EEA, Switzerland and the UK, where
-   [Google's terms](https://ai.google.dev/gemini-api/terms) require a paid key.
-2. Sign in to [Render](https://render.com) with GitHub, choose **New > Blueprint**, pick this
-   repository, and paste the key when asked.
-3. Open it. If it says the live AI isn't open in a country where it should be, Render is not sending
-   the `cf-ipcountry` header.
-4. Put its address in `LIVE_URL` in `demo/build.py`, run `python demo/build.py`, and
-   upload `demo/index.html` to the Space.
+- The key is stored in the Vercel project under **Settings > Environment Variables**.
+- Vercel may run several copies of the app, and each counts its own runs, so the daily limit is
+  approximate. The key has no billing, so it cannot cost money.
+- Render was tried first and asked for a card.
 
 ## To do
 
-- [ ] Host the live version (above).
+- [ ] Upload the new `demo/index.html`, which links to the live version, to the Space.
 - [ ] Put the demo on the resume: https://aryantiwari0808-job-copilot-demo.static.hf.space
 - [ ] Delete the Hugging Face token made for the cloud session, at
       https://huggingface.co/settings/tokens, and its saved copy in the Claude Code "Default"
