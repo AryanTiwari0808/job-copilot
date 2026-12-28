@@ -135,6 +135,6 @@ def test_a_link_that_fails_says_to_paste_the_text(client):
 def test_imports_are_limited_and_closed_with_the_page(client, monkeypatch):
     codes = [client.post("/import-job", json={"url": "nope"}).status_code for _ in range(3)]
     assert codes == [422, 422, 429]
-    monkeypatch.setattr(live, "CHECK_COUNTRY", True)
+    monkeypatch.setattr(live, "COUNTRY_HEADER", "x-country")
     assert client.post("/import-job", json={"url": "nope"}).status_code == 403
     assert client.post("/import-resume", content=b"x").status_code == 403
