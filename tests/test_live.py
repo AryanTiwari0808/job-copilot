@@ -97,3 +97,20 @@ def test_visitors_see_a_plain_message_when_the_model_fails(client, monkeypatch):
     monkeypatch.setattr(live, "steps", fail)
     last = events(go(client))[-1]
     assert last["step"] == "error" and "busy" in last["message"] and "key" not in last["message"]
+
+
+@pytest.mark.parametrize("country", ["DE", "GB", "CH", "CN", "XX", None])
+def test_a_free_key_is_not_used_where_google_forbids_it(client, monkeypatch, country):
+    monkeypatch.setattr(live, "CHECK_COUNTRY", True)
+    headers = {"cf-ipcountry": country} if country else {}
+    page = client.get("/", headers=headers).text
+    assert "isn’t open here" in page and "Orrin Grid" not in page
+    assert client.post("/run", json=live.sample(), headers=headers).status_code == 403
+    assert live.limits.left() == 3
+
+
+def test_other_countries_get_the_live_page(client, monkeypatch):
+    monkeypatch.setattr(live, "CHECK_COUNTRY", True)
+    headers = {"cf-ipcountry": "IN"}
+    assert "Orrin Grid" in client.get("/", headers=headers).text
+    assert client.post("/run", json=live.sample(), headers=headers).status_code == 200

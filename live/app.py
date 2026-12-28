@@ -40,6 +40,17 @@ DEMO = HERE.parent / "demo"
 RUNS_A_DAY = int(os.environ.get("LIVE_RUNS_A_DAY", "40"))
 RUNS_A_VISITOR = int(os.environ.get("LIVE_RUNS_A_VISITOR", "4"))
 SECOND_MODEL = "gemini-3.1-flash-lite"  # free models are often busy, but rarely both at once
+# Google allows a free key only for visitors outside the EEA, Switzerland and the UK, and only where
+# Gemini is available: https://ai.google.dev/gemini-api/terms (lists read on 28 December 2026).
+CHECK_COUNTRY = os.environ.get("LIVE_CHECK_COUNTRY") == "1"
+NEEDS_PAID_KEY = (
+    "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE "  # EU
+    "AX GF GP MF MQ RE YT "  # parts of the EU with their own code
+    "IS LI NO CH GB"
+).split()
+NO_GEMINI = "AF BV BY CN CU HK IR KP MM MO PF RU SJ SX TF".split()
+UNKNOWN = ["", "XX", "T1"]  # no header, no known country, Tor
+CLOSED = {*NEEDS_PAID_KEY, *NO_GEMINI, *UNKNOWN}
 STUCK = 240  # seconds; a visitor who left before the run began must not block everyone
 
 EXAGGERATE = """Rules for this version, which tests a fact checker with sample data:
@@ -110,7 +121,7 @@ class Either:
 class Limits:
     """Counts runs in memory, so a restart clears them.
 
-    The hard stop on cost is a spending limit on the Google project.
+    The hard stop on cost is a key from a Google project without billing.
     """
 
     def __init__(self, a_day: int, a_visitor: int):
@@ -147,6 +158,11 @@ app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 limits = Limits(RUNS_A_DAY, RUNS_A_VISITOR)
 
 
+def closed_to(request: Request) -> bool:
+    """Whether the free key is not allowed where this visitor is. The host adds the header."""
+    return CHECK_COUNTRY and request.headers.get("cf-ipcountry", "").upper() in CLOSED
+
+
 def sample() -> dict:
     profile = parse_profile(example_text())
     role = profile.experience[0]
@@ -162,7 +178,9 @@ def sample() -> dict:
 
 
 @app.get("/")
-def page() -> HTMLResponse:
+def page(request: Request) -> HTMLResponse:
+    if closed_to(request):
+        return HTMLResponse((HERE / "closed.html").read_text(encoding="utf-8"))
     data = json.dumps(sample(), ensure_ascii=False).replace("<", "\\u003c")
     html = (HERE / "page.html").read_text(encoding="utf-8")
     return HTMLResponse(html.replace("__SAMPLE__", data))
@@ -180,6 +198,8 @@ def left() -> dict:
 
 @app.post("/run")
 def run(ask: Ask, request: Request):
+    if closed_to(request):
+        return JSONResponse({"message": "Not available in your country."}, status_code=403)
     # The host's proxy puts the visitor's address first. It can be faked, so the daily limit counts
     # everyone together.
     forwarded = request.headers.get("x-forwarded-for", "")
