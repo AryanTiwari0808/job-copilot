@@ -6,7 +6,7 @@ colorTo: gray
 sdk: static
 app_file: index.html
 pinned: false
-short_description: Try to lie in a job email. The fact checker locks it
+short_description: Job applications, written by AI and fact-checked
 ---
 
 # Job Copilot demo

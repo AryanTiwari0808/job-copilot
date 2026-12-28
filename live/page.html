@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Job Copilot live</title>
-<meta name="description" content="Run the real app: an AI writes a job application, and a fact checker catches what it made up.">
+<meta name="description" content="Paste a job. Job Copilot tells you if it’s worth applying for, writes the application, and checks it for made-up claims.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
 @font-face{font-family:"Space Grotesk";font-weight:300 700;font-display:swap;src:url(font.woff2) format("woff2")}
@@ -37,7 +37,7 @@ textarea{resize:vertical}
 #getjob,.file span{display:block;min-height:44px;padding:0 20px;border:0;border-radius:99px;background:var(--ink);color:var(--ground);font:500 15px/44px "Space Grotesk",system-ui,sans-serif;text-align:center;cursor:pointer;transition:scale .4s var(--spring)}
 #getjob:active,.file span:active{scale:.97}#getjob:disabled,.file input:disabled+span{background:var(--well);color:var(--soft);cursor:default}
 .file{display:block;position:relative}.file input{position:absolute;inset:0;width:100%;opacity:0;cursor:pointer}.file input:focus-visible+span{outline:2px solid var(--ink);outline-offset:3px}
-#lie{display:grid;grid-template-columns:1fr 76px;gap:4px 18px;align-items:center;margin-top:28px;font-size:16px;cursor:pointer}
+#lie{display:grid;grid-template-columns:1fr 76px;gap:4px 18px;align-items:center;margin-top:28px;padding-top:24px;border-top:1px solid var(--line);font-size:16px;cursor:pointer}
 #lie .small{font-weight:400}
 #lie input{appearance:none;grid-column:2;grid-row:1/3;width:76px;height:44px;margin:0;border-radius:99px;background:var(--well);box-shadow:inset 0 2px 5px light-dark(#10142033,#000a),inset 0 0 0 1px var(--edge);cursor:pointer;position:relative}
 #lie input::before{content:"";position:absolute;inset:5px auto 5px 5px;width:34px;border-radius:50%;background:var(--ink);box-shadow:0 2px 5px #0004;transition:transform .5s var(--spring)}
@@ -78,12 +78,12 @@ mark{background:var(--false);color:#111214;border-radius:6px;padding:1px 5px;fon
     <label>Skills, separated by commas<input name="skills" maxlength="1500" required></label>
     <label>What you really did, one per line<textarea name="did" rows="5" maxlength="4000" required></textarea></label>
   </div>
-  <div id="say"><h1>Catch an AI lying.</h1>
-    <p>Gemini writes a job application from the facts on this page. Then a fact checker compares it with those facts. If it catches something made up, the AI has to write it again.</p>
-    <p>A made-up example is filled in, so you can just press the button.</p>
-    <label id="lie">Tell the AI to exaggerate<input type="checkbox" name="exaggerate" checked><span class="small soft">On: the first version is told to lie, so you can see it get caught. Off: it’s told to stay honest.</span></label>
-    <button id="go">Run it live</button>
-    <p id="note" class="small soft">Takes 20 to 60 seconds. Your text goes to Google’s Gemini, which may use it to improve its products, so don’t enter anything private. This site deletes it after the run. Gmail isn’t connected, and nothing is sent.</p>
+  <div id="say"><h1>Paste a job. Get an honest application.</h1>
+    <p>Job Copilot tells you if the job is worth applying for, then writes your resume points and email with Gemini.</p>
+    <p>AI sometimes makes things up, so every draft is checked against your details. If something doesn’t match, the AI has to write it again.</p>
+    <button id="go">Score it and write it</button>
+    <p id="note" class="small soft">An example is filled in, so you can just press the button. Takes 20 to 60 seconds. Your text goes to Google’s Gemini, which may use it to improve its products, so don’t enter anything private. This site deletes it after the run. Gmail isn’t connected, and nothing is sent.</p>
+    <label id="lie">Test the checker<input type="checkbox" name="exaggerate"><span class="small soft">Tells the AI to lie in its first version, so you can see it get caught.</span></label>
   </div>
 </form>
 <section id="out" class="wrap" aria-live="polite"></section>
@@ -158,7 +158,7 @@ resume.onchange=async()=>{
   for(const k of['name','title','company','years','skills','did'])form.elements[k].value=e[k];
   form.elements.exaggerate.checked=false;
   const empty=['name','title','company','skills','did'].filter(k=>!e[k]).length;
-  resumesays.textContent=`Filled in. Check it${empty?' and complete the empty boxes':''}: the fact checker trusts what’s here. ${e.left_out?`${e.left_out} item${e.left_out>1?'s':''} left out because the wording didn’t match your resume. `:''}“Tell the AI to exaggerate” is now off.`};
+  resumesays.textContent=`Filled in. Check it${empty?' and complete the empty boxes':''}: the fact checker trusts what’s here. ${e.left_out?`${e.left_out} item${e.left_out>1?'s':''} left out because the wording didn’t match your resume.`:''}`};
 
 form.onsubmit=async ev=>{
   ev.preventDefault();

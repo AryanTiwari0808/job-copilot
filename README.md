@@ -1,7 +1,9 @@
 # Job Copilot
 
-One tight loop for job applications: add a job, score the fit, build an application kit, save the
-email as a Gmail draft, and track it. **Nothing is ever sent for you.** You press Send in Gmail.
+Job Copilot helps you apply for jobs. Give it a job link: it tells you if the job is worth applying
+for, writes your resume points and email, saves the email as a Gmail draft, and tracks it. AI can make
+things up, so every draft is checked against your real profile first. **Nothing is ever sent for you.**
+You press Send in Gmail.
 
 **Demo:** https://aryantiwari0808-job-copilot-demo.static.hf.space (a recorded run)
 
