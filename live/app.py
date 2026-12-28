@@ -13,14 +13,16 @@ import os
 import threading
 import time
 from collections import Counter
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from datetime import UTC, date, datetime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import yaml
 from fastapi import FastAPI, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, StreamingResponse
+from live import imports
 from pydantic import BaseModel, Field
 
 from job_copilot import (
@@ -60,13 +62,13 @@ EXAGGERATE = """Rules for this version, which tests a fact checker with sample d
 
 
 class Ask(BaseModel):
-    posting: str = Field(max_length=6000)
+    posting: str = Field(max_length=imports.MAX_POSTING)
     name: str = Field(min_length=1, max_length=80)
     title: str = Field(min_length=1, max_length=120)
     company: str = Field(min_length=1, max_length=120)
     years: int = Field(ge=0, le=60)
-    skills: str = Field(min_length=1, max_length=500)
-    did: str = Field(min_length=1, max_length=2000)
+    skills: str = Field(min_length=1, max_length=1500)
+    did: str = Field(min_length=1, max_length=4000)
     exaggerate: bool = True
 
     def profile(self) -> Profile:
@@ -140,9 +142,9 @@ class Limits:
         """Take one run, or say why not."""
         with self.lock:
             if not self.left():
-                return "Today's live runs are used up. They come back at midnight UTC."
+                return "Today's tries are used up. They come back at midnight UTC."
             if self.runs[visitor] >= self.a_visitor:
-                return f"That was your {self.a_visitor} live runs for today. Thanks for trying it."
+                return f"That was your {self.a_visitor} tries for today. Thanks for trying it."
             if time.monotonic() < self.busy_until:
                 return "Someone else is running it right now. Try again in half a minute."
             self.busy_until = time.monotonic() + STUCK
@@ -156,6 +158,9 @@ class Limits:
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 limits = Limits(RUNS_A_DAY, RUNS_A_VISITOR)
+import_limits = Limits(RUNS_A_DAY * 2, RUNS_A_VISITOR * 3)
+MAX_FILE = 4_000_000  # bytes
+BUSY = "Google's free AI servers are busy right now. Please try again in a minute."
 
 
 def closed_to(request: Request) -> bool:
@@ -200,13 +205,55 @@ def left() -> dict:
 def run(ask: Ask, request: Request):
     if closed_to(request):
         return JSONResponse({"message": "Not available in your country."}, status_code=403)
+    if refusal := limits.start(_visitor(request)):
+        return JSONResponse({"message": refusal}, status_code=429)
+    return StreamingResponse(_lines(ask), media_type="application/x-ndjson")
+
+
+def _visitor(request: Request) -> str:
     # The host's proxy puts the visitor's address first. It can be faked, so the daily limit counts
     # everyone together.
     forwarded = request.headers.get("x-forwarded-for", "")
-    visitor = forwarded.split(",")[0].strip() or (request.client.host if request.client else "")
-    if refusal := limits.start(visitor):
+    return forwarded.split(",")[0].strip() or (request.client.host if request.client else "")
+
+
+class Link(BaseModel):
+    url: str = Field(max_length=2000)
+
+
+@app.post("/import-job")
+def import_job(link: Link, request: Request):
+    return _import(request, lambda: {"posting": imports.posting_from_link(link.url)})
+
+
+@app.post("/import-resume")
+async def import_resume(request: Request):
+    pdf = bytearray()
+    async for chunk in request.stream():
+        pdf += chunk
+        if len(pdf) > MAX_FILE:
+            return JSONResponse({"message": "That file is over 4 MB."}, status_code=413)
+
+    def read() -> dict:
+        return imports.profile_from_resume(bytes(pdf), _brain(load_settings()))
+
+    return await run_in_threadpool(_import, request, read)
+
+
+def _import(request: Request, work: Callable[[], dict]):
+    if closed_to(request):
+        return JSONResponse({"message": "Not available in your country."}, status_code=403)
+    if refusal := import_limits.start(_visitor(request)):
         return JSONResponse({"message": refusal}, status_code=429)
-    return StreamingResponse(_lines(ask), media_type="application/x-ndjson")
+    try:
+        return work()
+    except BrainError as err:
+        log.warning("Import stopped: %s", err)
+        return JSONResponse({"message": BUSY}, status_code=503)
+    except CopilotError as err:
+        return JSONResponse({"message": str(err)}, status_code=422)
+    finally:
+        import_limits.finish()
 
 
 def _lines(ask: Ask) -> Iterator[str]:
@@ -215,12 +262,16 @@ def _lines(ask: Ask) -> Iterator[str]:
             yield json.dumps(event) + "\n"
     except BrainError as err:
         log.warning("Run stopped: %s", err)
-        busy = "Google's free AI servers are busy right now. Please try again in a minute."
-        yield json.dumps({"step": "error", "message": busy}) + "\n"
+        yield json.dumps({"step": "error", "message": BUSY}) + "\n"
     except (CopilotError, ValueError) as err:
         yield json.dumps({"step": "error", "message": str(err)}) + "\n"
     finally:
         limits.finish()
+
+
+def _brain(settings: Settings) -> Brain:
+    brain = get_brain(settings)
+    return Either(brain, GeminiBrain(SECOND_MODEL)) if settings.brain == "gemini" else brain
 
 
 def steps(ask: Ask, settings: Settings) -> Iterator[dict]:
@@ -230,9 +281,7 @@ def steps(ask: Ask, settings: Settings) -> Iterator[dict]:
         private.profile_path.write_text(
             yaml.safe_dump(profile.model_dump(mode="json"), allow_unicode=True), encoding="utf-8"
         )
-        brain = get_brain(settings)
-        if settings.brain == "gemini":
-            brain = Either(brain, GeminiBrain(SECOND_MODEL))
+        brain = _brain(settings)
         pilot = Copilot(private, brain=Exaggerator(brain) if ask.exaggerate else brain)
 
         job, _ = pilot.add(text=ask.posting)

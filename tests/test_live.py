@@ -60,7 +60,7 @@ def test_a_bad_posting_ends_in_a_plain_message_and_frees_the_slot(client):
 
 
 def test_text_that_is_too_long_is_refused(client):
-    assert go(client, posting="x" * 6001).status_code == 422
+    assert go(client, posting="x" * 12_001).status_code == 422
 
 
 def test_only_the_first_version_is_told_to_lie():
