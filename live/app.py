@@ -110,7 +110,7 @@ class Either:
 class Limits:
     """Counts runs in memory, so a restart clears them.
 
-    The hard stop on cost is a Gemini key from a project without billing.
+    The hard stop on cost is a spending limit on the Google project.
     """
 
     def __init__(self, a_day: int, a_visitor: int):
@@ -222,4 +222,4 @@ def steps(ask: Ask, settings: Settings) -> Iterator[dict]:
         yield {"step": "score", "score": job.score, "verdict": verdict(job.score), **found}
         for checked in pilot.kit_versions(job.id):
             yield {"step": "kit", **checked.model_dump(mode="json")}
-        yield {"step": "done", "model": settings.model, "evidence": profile.evidence()}
+        yield {"step": "done"}

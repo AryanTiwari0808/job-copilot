@@ -72,7 +72,7 @@ mark{background:var(--false);color:#111214;border-radius:6px;padding:1px 5px;fon
     <p>A made-up example is filled in, so you can just press the button.</p>
     <label id="lie">Tell the AI to exaggerate<input type="checkbox" name="exaggerate" checked><span class="small soft">On: the first version is told to lie, so you can see it get caught. Off: it’s told to stay honest.</span></label>
     <button id="go">Run it live</button>
-    <p id="note" class="small soft">Takes 20 to 60 seconds. Your text goes to Google’s Gemini, which may use it to improve its products, so don’t enter anything private. This site deletes it after the run. Gmail isn’t connected, and nothing is sent.</p>
+    <p id="note" class="small soft">Takes 20 to 60 seconds. Your text goes to Google’s Gemini, so don’t enter anything private. This site deletes it after the run. Gmail isn’t connected, and nothing is sent.</p>
   </div>
 </form>
 <section id="out" class="wrap" aria-live="polite"></section>
@@ -106,15 +106,17 @@ const show={
   kit:e=>{tries++;
     const bad=e.issues.filter(i=>i.level=='error'),odd=e.issues.filter(i=>i.level!='error'),k=e.kit;
     const at=w=>bad.filter(i=>i.where==w),n=bad.length;
-    const title=n?(tries>1?`Still ${n} to fix. The draft stays blocked.`:`Caught ${n} false claim${n>1?'s':''}.`):tries>1?'Rewritten. The checker found nothing false.':'The checker found nothing false.';
+    const flags=`${n} problem${n>1?'s':''} flagged`;
+    const title=n?(tries>1?`Still blocked: ${flags}.`:`Blocked: ${flags}.`):tries>1?'Rewritten, and it passes.':'It passes.';
     out.append(h('div','split',
       h('div','sheet',h('h3','',...marked(k.subject,at('subject'))),h('div','mail',...marked(k.body,at('email')))),
       h('div','',h('h2','',title),
         n?dots(bad.map(i=>cap(`${i.where} ${i.message}.`)),'bad'):h('p','','A person should still read it. The checker compares words and numbers, not meaning, so it can miss a lie.'),
+        n?h('p','small soft','The same claim can be flagged more than once, and the checker is sometimes wrong.'):null,
         odd.length?h('h3','','Worth a look'):null,odd.length?dots(odd.map(i=>cap(`${i.where} ${i.message}.`)),'gap'):null,
         h('h3','','Resume bullets'),h('ul','dots',...k.bullets.map((b,i)=>h('li',at(`bullet ${i+1}`).length?'bad':'',h('span','',...marked(b.text,at(`bullet ${i+1}`)))))))));
     if(n&&tries<2)waiting('Sending those problems back to the AI to write it again…');else wait.remove()},
-  done:e=>{wait.remove();out.append(h('p','small soft',`Done in ${((performance.now()-began)/1000).toFixed(0)} seconds with ${e.model}. ${tries>1?'In the real app, only a version that passes can be saved as a Gmail draft.':''}`))},
+  done:e=>{wait.remove();out.append(h('p','small soft',`Done in ${((performance.now()-began)/1000).toFixed(0)} seconds with Gemini. ${tries>1?'In the real app, a version with errors can’t become a Gmail draft unless you force it.':''}`))},
   error:e=>stop(e.message)};
 let began=0;
 const stop=m=>{wait.remove();out.append(h('div','sheet',h('h3','','It stopped'),h('p','',m),h('p','small',h('a','','See the recorded demo instead'))));

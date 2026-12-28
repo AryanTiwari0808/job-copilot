@@ -71,6 +71,10 @@ marking, not a person. After the first scoring run, the marked text of two claim
 was made longer to cover the whole claim; the counts above did not change. The checker itself was not
 changed.
 
+Three emails (9, 10 and 12) say "zero downtime" where the profile says "no *planned* downtime". That was
+counted as true. Counted as false, the results would be 20 of 37 claims caught, 11 of 19 emails
+blocked, and 0 of 11 true emails blocked by mistake.
+
 The project's own tests also block 14 of 14 false sentences and pass 15 of 15 true ones. Those
 sentences were written alongside the checker, so the 30-email result is the fairer one.
 
@@ -83,10 +87,11 @@ Gemini and checks it. A switch, on by default, tells the AI to exaggerate in its
 visitor can watch a false claim being caught and rewritten.
 
 - **Limits:** 40 runs a day in total, 4 for each visitor, one at a time. The counts are kept in memory,
-  so they reset when the server restarts. A Gemini key without billing is the real limit on cost.
+  so they reset when the server restarts. A spending limit on the Google project is the real limit on cost.
 - **Privacy:** each run uses a temporary folder that is deleted afterwards. Text goes to Google's
   Gemini. Gmail is not connected.
-- **Speed:** three complete runs on one PC took 19 to 35 seconds.
+- **Speed:** three complete runs from a script on one PC took 19 to 35 seconds. Runs in the browser
+  took 26 seconds or more, and longer when Google's servers were busy.
 
 ## Other measurements
 

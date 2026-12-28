@@ -49,8 +49,9 @@ Pushing to GitHub does not update the Space. Uploading in the browser needs no t
 
 `live/` runs the real app with Gemini behind one button. It is tested on one PC and **not hosted yet**.
 
-1. In [Google AI Studio](https://aistudio.google.com/apikey), create a key in a new project without
-   billing.
+1. In [Google AI Studio](https://aistudio.google.com/apikey), create a key in a new project. Turn on
+   billing and set a low spending limit. [Google's terms](https://ai.google.dev/gemini-api/terms)
+   require a paid key when people in the EEA, Switzerland or the UK can use the app.
 2. Sign in to [Render](https://render.com) with GitHub, choose **New > Blueprint**, pick this
    repository, and paste the key when asked.
 3. When it is up, put its address in `LIVE_URL` in `demo/build.py`, run `python demo/build.py`, and
@@ -59,6 +60,10 @@ Pushing to GitHub does not update the Space. Uploading in the browser needs no t
 ## To do
 
 - [ ] Host the live version (above).
+- [ ] Put the demo on the resume: https://aryantiwari0808-job-copilot-demo.static.hf.space
+- [ ] Delete the Hugging Face token made for the cloud session, at
+      https://huggingface.co/settings/tokens, and its saved copy in the Claude Code "Default"
+      environment's settings. This PC's `hf` login may use the same token.
 - [ ] Decide whether to make this repository public. On 28 December every commit on every branch was
       searched: no keys and no contact details from the private profile. Commits do show the author's
       email address, and older versions of `docs/project-report.md` hold interview notes.

@@ -148,8 +148,9 @@ uvicorn live.app:app      # then open http://localhost:8000
 ```
 
 To host it on [Render](https://render.com)'s free plan, create a Blueprint from this repository; it
-reads `render.yaml` and asks for `GEMINI_API_KEY`. Use a key from a Google project without billing, so
-that a visitor can never cost you money. Then put the address in `LIVE_URL` in `demo/build.py`.
+reads `render.yaml` and asks for `GEMINI_API_KEY`. Google's terms ask for a paid key when an
+app can be opened from the EEA, Switzerland or the UK, so use a separate project with billing and a low
+spending limit. Then put the address in `LIVE_URL` in `demo/build.py`.
 
 ## Checker test
 
