@@ -47,8 +47,8 @@ Pushing to GitHub does not update the Space. Uploading in the browser needs no t
 
 ## To do
 
-- [ ] Upload the redesigned `demo/index.html` and `demo/README.md` to the Space.
-- [ ] Open the demo link in a private window, then put it on the resume.
+- [ ] Put the demo on the resume: https://aryantiwari0808-job-copilot-demo.static.hf.space (full page,
+      no Hugging Face header).
 - [ ] Delete the Hugging Face token at https://huggingface.co/settings/tokens. The demo stays up.
       Also remove the saved copy from the Claude Code "Default" environment's settings.
 - [ ] Decide whether to make this repository public. First check the full git history, on every

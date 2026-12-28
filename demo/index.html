@@ -231,9 +231,11 @@ const lock=spring(place,s=>{
   if(locked.length&&s.x>=stop&&(s.v>0||s.to>0)){if(s.to>0||s.v>200)hit();s.x=stop;s.v=-Math.abs(s.v)*.35;s.to=0;s.on=!calm.matches}
   else if(s.x>far){s.x=far;s.v=0}
   else if(s.x<0){s.x=0;s.v*=-.3}
-  if(!locked.length&&!saved&&s.to==far&&s.x>=far-1)save()});
+  if(!locked.length&&!saved&&far&&s.to==far&&s.x>=far-1)save()});
 const measure=()=>{
-  far=slide.clientWidth-knob.offsetWidth-12;
+  const saving=lock.on&&lock.to>0;
+  far=Math.max(0,slide.clientWidth-knob.offsetWidth-12);  // a hidden frame has no width yet
+  if(saving)lock.to=far;
   const first=slide.clientWidth*.42;
   locked.forEach((n,i)=>bolts[n].style.left=first+i*Math.min(34,(slide.clientWidth*.5)/locked.length)+'px');
   stop=first-7-knob.offsetWidth-6;
