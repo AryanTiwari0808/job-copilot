@@ -3,6 +3,10 @@
 <head>
 <meta charset="utf-8">
 <title>Job Copilot demo</title>
+<meta name="description" content="Scores job postings against a profile, drafts the application, and fact-checks every claim. Try it in your browser.">
+<meta property="og:title" content="Job Copilot demo">
+<meta property="og:description" content="Scores job postings against a profile, drafts the application, and fact-checks every claim. Try it in your browser.">
+<meta property="og:type" content="website">
 <meta name="claude:search" content="A demo of Job Copilot, a tool that scores job postings against a profile, writes a resume summary, bullets and email, and checks every claim. Visitors browse five made-up jobs sorted by score, open one to see its score, kit and history, and tap example sentences to see what the fact checker says. White page with a green band, black type and score bars.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Built by build.py. Headings use Space Grotesk, SIL Open Font License 1.1 (font/OFL.txt). -->
@@ -49,7 +53,8 @@ summary{cursor:pointer;padding:12px 0;font-weight:600}details{margin-top:24px}
 <header class="band top"><div class="in two">
 <div><h1>Job Copilot demo</h1>
 <p>Job Copilot scores a job posting against your profile, writes a resume summary, bullets and an email, checks each claim, and saves the email as a Gmail draft. It never sends anything.</p>
-<p><small>The applicant, <a href="#profile">Maya Rao</a>, and all companies and jobs here are made up. The results come from running the app with its offline demo rules, not a live AI model. The Gmail step was a stand-in.</small></p></div>
+<p><small>The applicant, <a href="#profile">Maya Rao</a>, and all companies and jobs here are made up. The results come from running the app with its offline demo rules, not a live AI model. The Gmail step was a stand-in.</small></p>
+<p><small>Built by <a href="https://github.com/AryanTiwari0808" target="_blank" rel="noopener">Aryan Tiwari</a> with Python, CrewAI, Gemini, FastAPI and SQLite.</small></p></div>
 <div><h2 id="todayh"></h2><p id="week"></p><ul id="today" style="margin-top:14px"></ul></div>
 </div></header>
 <main>
