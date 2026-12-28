@@ -9,7 +9,7 @@ Written 28 December 2026.
   permissions, which Windows does not have.
 - The public demo is live: https://huggingface.co/spaces/AryanTiwari0808/job-copilot-demo
 - `main` holds everything: the app, the demo and this file.
-- This repository is private, so demo visitors cannot see the code.
+- This repository is public since 28 December 2026.
 
 The `claude/...` branches are fully included in `main`. `m0-setup` is an earlier skeleton with a
 different layout (`src/copilot`) and is not included.
@@ -64,9 +64,6 @@ Pushing to GitHub does not update the Space. Uploading in the browser needs no t
 - [ ] Delete the Hugging Face token made for the cloud session, at
       https://huggingface.co/settings/tokens, and its saved copy in the Claude Code "Default"
       environment's settings. This PC's `hf` login may use the same token.
-- [ ] Decide whether to make this repository public. On 28 December every commit on every branch was
-      searched: no keys and no contact details from the private profile. Commits do show the author's
-      email address, and older versions of `docs/project-report.md` hold interview notes.
 - [ ] Improve the checker, then test it on new emails: see "What to improve next" in
       [docs/project-report.md](docs/project-report.md).
 
