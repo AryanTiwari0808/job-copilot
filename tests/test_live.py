@@ -101,8 +101,8 @@ def test_visitors_see_a_plain_message_when_the_model_fails(client, monkeypatch):
 
 @pytest.mark.parametrize("country", ["DE", "GB", "CH", "CN", "XX", None])
 def test_a_free_key_is_not_used_where_google_forbids_it(client, monkeypatch, country):
-    monkeypatch.setattr(live, "CHECK_COUNTRY", True)
-    headers = {"cf-ipcountry": country} if country else {}
+    monkeypatch.setattr(live, "COUNTRY_HEADER", "x-country")
+    headers = {"x-country": country} if country else {}
     page = client.get("/", headers=headers).text
     assert "isn’t open here" in page and "Orrin Grid" not in page
     assert client.post("/run", json=live.sample(), headers=headers).status_code == 403
@@ -110,7 +110,15 @@ def test_a_free_key_is_not_used_where_google_forbids_it(client, monkeypatch, cou
 
 
 def test_other_countries_get_the_live_page(client, monkeypatch):
-    monkeypatch.setattr(live, "CHECK_COUNTRY", True)
-    headers = {"cf-ipcountry": "IN"}
+    monkeypatch.setattr(live, "COUNTRY_HEADER", "x-country")
+    headers = {"x-country": "IN"}
     assert "Orrin Grid" in client.get("/", headers=headers).text
     assert client.post("/run", json=live.sample(), headers=headers).status_code == 200
+
+
+def test_the_vercel_folder_holds_only_what_the_page_needs(tmp_path):
+    from live.build_vercel import build
+
+    build(tmp_path / "out")
+    names = {p.relative_to(tmp_path / "out").parts[0] for p in (tmp_path / "out").rglob("*")}
+    assert names == {"app.py", "pyproject.toml", "src", "live", "demo"}

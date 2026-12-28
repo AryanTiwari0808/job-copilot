@@ -44,7 +44,8 @@ RUNS_A_VISITOR = int(os.environ.get("LIVE_RUNS_A_VISITOR", "4"))
 SECOND_MODEL = "gemini-3.1-flash-lite"  # free models are often busy, but rarely both at once
 # Google allows a free key only for visitors outside the EEA, Switzerland and the UK, and only where
 # Gemini is available: https://ai.google.dev/gemini-api/terms (lists read on 28 December 2026).
-CHECK_COUNTRY = os.environ.get("LIVE_CHECK_COUNTRY") == "1"
+# The header in which the host puts the visitor's country. Empty turns the check off.
+COUNTRY_HEADER = os.environ.get("LIVE_COUNTRY_HEADER", "")
 NEEDS_PAID_KEY = (
     "AT BE BG HR CY CZ DK EE FI FR DE GR HU IE IT LV LT LU MT NL PL PT RO SK SI ES SE "  # EU
     "AX GF GP MF MQ RE YT "  # parts of the EU with their own code
@@ -165,7 +166,7 @@ BUSY = "Google's free AI servers are busy right now. Please try again in a minut
 
 def closed_to(request: Request) -> bool:
     """Whether the free key is not allowed where this visitor is. The host adds the header."""
-    return CHECK_COUNTRY and request.headers.get("cf-ipcountry", "").upper() in CLOSED
+    return bool(COUNTRY_HEADER) and request.headers.get(COUNTRY_HEADER, "").upper() in CLOSED
 
 
 def sample() -> dict:

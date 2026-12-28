@@ -5,6 +5,8 @@ email as a Gmail draft, and track it. **Nothing is ever sent for you.** You pres
 
 **Demo:** https://aryantiwari0808-job-copilot-demo.static.hf.space (a recorded run)
 
+**Live version:** https://job-copilot-live.vercel.app (real Gemini, limited runs)
+
 **How well does the fact checker work?** On 30 new AI-written emails it caught 20 of 34 false claims.
 It is good at made-up numbers and skills, and misses inflated roles. See the
 [project report](docs/project-report.md).
@@ -148,11 +150,18 @@ posting and a PDF resume fills in the profile.
 uvicorn live.app:app      # then open http://localhost:8000
 ```
 
-To host it on [Render](https://render.com)'s free plan, which asks for a card, create a Blueprint from this repository; it
-reads `render.yaml` and asks for `GEMINI_API_KEY`. A free key from a Google
-project without billing is enough: `LIVE_CHECK_COUNTRY` closes the page to visitors in the EEA,
-Switzerland and the UK, where [Google's terms](https://ai.google.dev/gemini-api/terms) require a paid
-key, and where Gemini is not available. Then put the address in `LIVE_URL` in `demo/build.py`.
+It is hosted at https://job-copilot-live.vercel.app on Vercel's free plan. To update it:
+
+```bash
+python live/build_vercel.py ../job-copilot-live    # an empty folder; copies only what is needed
+cd ../job-copilot-live
+npx vercel deploy --prod --project job-copilot-live
+```
+
+`GEMINI_API_KEY` is set in the Vercel project and never leaves it. A free key is enough:
+the page is closed to visitors in the EEA, Switzerland and the UK, where
+[Google's terms](https://ai.google.dev/gemini-api/terms) require a paid key, and where Gemini is not
+available.
 
 ## Checker test
 
