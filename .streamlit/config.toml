@@ -1,0 +1,23 @@
+# The look of `copilot ui`. Streamlit reads this when you start it from this folder.
+[theme]
+baseRadius = "6px"
+buttonRadius = "6px"
+headingFontWeights = [700, 650, 650]
+headingFontSizes = ["2.25rem", "1.6rem", "1.2rem"]
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#00794a"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#eafaf2"
+textColor = "#0b0b10"
+linkColor = "#00794a"
+borderColor = "#c3d5cb"
+
+[theme.dark]
+primaryColor = "#008754"
+backgroundColor = "#07130d"
+secondaryBackgroundColor = "#10231a"
+textColor = "#ecf5f0"
+linkColor = "#4fd49a"
+borderColor = "#2b4437"

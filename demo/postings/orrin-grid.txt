@@ -1,0 +1,22 @@
+Title: Platform Engineer
+Company: Orrin Grid
+Location: Berlin, Germany
+Work mode: hybrid
+Salary: EUR 78,000 - 92,000
+Contact: Ines Falk, jobs@orrin-grid.example
+
+Orrin Grid forecasts power demand for small regional networks. Six engineers run the platform that
+collects meter readings and turns them into a forecast every 15 minutes.
+
+What you will do
+- Run the Python services that take in meter readings
+- Keep PostgreSQL fast as new regions join
+- Look after our deployments on AWS
+
+What we look for
+- 4+ years building backend services in Python
+- PostgreSQL, Docker and AWS in production
+- Some Terraform
+
+Nice to have
+- Redis, Grafana

@@ -1,0 +1,52 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "job-copilot"
+version = "0.1.0"
+description = "Add a job, score the fit, build an application kit, save the email as a Gmail draft, track it."
+readme = "README.md"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "anthropic>=2,<3",
+    "beautifulsoup4>=4.12",
+    "click>=8.1",
+    # Plain crewai, not crewai[anthropic]: that extra pins a 2025 Anthropic SDK. See crew.py.
+    "crewai>=1.15,<2",
+    "fastapi>=0.132",
+    "google-api-python-client>=2.100",
+    "google-auth-oauthlib>=1.2",
+    "google-genai>=3,<4",
+    "httpx>=0.27",
+    "httpx2",  # what the Anthropic and Gemini SDKs use underneath
+    "pydantic>=2.7",
+    "python-dotenv>=1.0",
+    "pyyaml>=6.0",
+    "rich>=13.7",
+    "streamlit>=1.40",
+    "typer>=0.15",
+    "uvicorn>=0.30",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.9"]
+
+[project.scripts]
+copilot = "job_copilot.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/job_copilot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# CrewAI warns about its own deprecated fields each time it reads them.
+filterwarnings = ["ignore::DeprecationWarning:crewai.*"]
+
+[tool.ruff]
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008"]  # typer declares options as call defaults

@@ -1,0 +1,22 @@
+Title: Senior Backend Engineer
+Company: Harbor Analytics
+Location: Berlin, Germany
+Work mode: hybrid
+Salary: EUR 75,000 - 90,000
+Contact: Jonas Weber, jobs@harbor-analytics.example
+
+Harbor Analytics helps port operators predict delays. Our team of 14 runs a Python platform that
+turns ship and weather data into forecasts that dock crews use every morning.
+
+What you will do
+- Design and run FastAPI services on AWS
+- Keep our PostgreSQL queries fast as data grows
+- Improve how we test and deploy
+
+What we look for
+- 4+ years building backend services in Python
+- Solid PostgreSQL and Docker
+- Experience with Kubernetes
+
+Nice to have
+- Redis, Kafka
