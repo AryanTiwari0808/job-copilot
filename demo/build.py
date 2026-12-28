@@ -6,7 +6,9 @@ The clock is fixed, so the page is the same on every run and does not go stale.
 """
 
 import base64
+import itertools
 import json
+import re
 import tempfile
 from datetime import UTC, datetime
 from pathlib import Path
@@ -14,7 +16,7 @@ from pathlib import Path
 from job_copilot import store
 from job_copilot.checker import check_kit
 from job_copilot.config import Settings
-from job_copilot.models import Bullet, Status
+from job_copilot.models import Status
 from job_copilot.profile import example_text
 from job_copilot.service import Copilot, verdict
 
@@ -42,21 +44,16 @@ STEPS = [
     (10, 9, "saltmarsh", "add", None),
     (10, 9, "saltmarsh", "score", None),
 ]
-# (evidence cited, or None for a line in the email; sentence; what a reader should know)
-CLAIMS = [
-    ("E1.2", "Cut p95 API latency by 40% with Redis caching and faster PostgreSQL queries", ""),
-    ("E1.2", "Cut p95 API latency by 60% with Redis caching and faster PostgreSQL queries", ""),
-    ("E1.3", "Moved twelve services to Docker on AWS", ""),
-    ("E1.3", "Moved 12 services to Kubernetes on AWS", ""),
-    (None, "I worked at Bluepeak Software for 8 years.", ""),
-    (None, "Before that, I worked at Vandermoor Systems.", ""),
-    (None, "I have not used Kubernetes yet, but I have run 12 services in Docker.", ""),
-    (
-        "E1.2",
-        "Cut AWS costs by 40% by adding Redis caching",
-        "This sentence is false: the 40% was latency, not cost. The checker compares words and "
-        "numbers, not meaning, so a person still has to read every kit.",
-    ),
+# Facts a visitor can change in the Orrin Grid email: name, the text as written, where the truth is,
+# then the other choices as (text, still true?). In the order they appear in the email.
+FACTS = [
+    ("contact", "Ines", "posting", [("Daniel", False)]),
+    ("company", "Orrin Grid", "posting", [("[Company]", False)]),
+    ("years", "5 years", "profile", [("five years", True), ("8 years", False)]),
+    ("result", "p95 API latency", "E1.2", [("AWS costs", False)]),
+    ("amount", "40%", "E1.2", [("60%", False)]),
+    ("count", "12 services", "E1.3", [("a dozen services", True), ("40 services", False)]),
+    ("tool", "Docker", "E1.3", [("Kubernetes", False)]),
 ]
 
 
@@ -96,25 +93,58 @@ def run(home: Path) -> dict:
         "today": today.model_dump(mode="json"),
         "profile": profile.model_dump(mode="json"),
         "evidence": profile.evidence(),
-        "claims": check_claims(pilot, ids["orrin-grid"]),
+        "email": check_every_version(pilot, ids["orrin-grid"]),
     }
 
 
-def check_claims(pilot: Copilot, job_id: int) -> list[dict]:
-    """Put each sentence into a kit that passes, so every issue comes from that sentence."""
-    job, out = pilot.store.get(job_id), []
-    assert not pilot.get_kit(job_id).issues
-    for source, text, note in CLAIMS:
-        kit = job.kit.model_copy(deep=True)
-        if source:
-            kit.bullets[0] = Bullet(text=text, source=source)
-        else:
-            kit.body = kit.body.replace("\n\nI would be glad", f"\n\n{text}\n\nI would be glad")
-            assert text in kit.body
-        issues = check_kit(kit, job, pilot.profile, TODAY.date())
-        found = [i.model_dump() for i in issues]
-        out.append({"source": source, "text": text, "note": note, "issues": found})
-    return out
+def check_every_version(pilot: Copilot, job_id: int) -> dict:
+    """Run the real checker on every mix of choices, so the page never has to guess a result."""
+    job, profile = pilot.store.get(job_id), pilot.profile
+    choices = [[(text, True), *others] for _, text, _, others in FACTS]
+    pattern = "|".join(re.escape(text) for _, text, _, _ in FACTS)
+    parts = re.split(f"({pattern})", job.kit.body)  # odd items are the facts
+    assert parts[1::2] == [text for _, text, _, _ in FACTS]
+
+    def check(picks: tuple[int, ...]) -> list[tuple[str, str]]:
+        body = parts.copy()
+        body[1::2] = [options[pick][0] for options, pick in zip(choices, picks, strict=True)]
+        kit = job.kit.model_copy(update={"body": "".join(body)})
+        found = check_kit(kit, job, profile, TODAY.date())
+        return [(i.level, f"{i.where} {i.message}.") for i in found]
+
+    # Which fact causes each issue: the one that raises it when nothing else is changed.
+    issues: list[tuple[str, str]] = []
+    causes: list[int] = []
+    for fact, options in enumerate(choices):
+        for pick in range(1, len(options)):
+            for issue in check(tuple(pick if n == fact else 0 for n in range(len(FACTS)))):
+                assert issue not in issues
+                issues.append(issue)
+                causes.append(fact)
+    results = {
+        "".join(map(str, picks)): [issues.index(i) for i in check(picks)]
+        for picks in itertools.product(*(range(len(c)) for c in choices))
+    }
+    assert results["0" * len(FACTS)] == []
+
+    truth = {
+        **profile.evidence(),
+        "posting": f"Contact: {job.fields.contact_name}. Company: {job.fields.company}.",
+        "profile": f"years_experience: {profile.years_experience}",
+    }
+    return {
+        "subject": job.kit.subject,
+        "text": parts[0::2],
+        "facts": [
+            {"name": name, "source": source, "truth": truth[source], "choices": options}
+            for (name, _, source, _), options in zip(FACTS, choices, strict=True)
+        ],
+        "issues": [
+            {"level": level, "text": text, "fact": fact}
+            for (level, text), fact in zip(issues, causes, strict=True)
+        ],
+        "results": results,
+    }
 
 
 def main() -> None:

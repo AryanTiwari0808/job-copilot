@@ -3,128 +3,358 @@
 <head>
 <meta charset="utf-8">
 <title>Job Copilot demo</title>
-<meta name="description" content="Scores job postings against a profile, drafts the application, and fact-checks every claim. Try it in your browser.">
+<meta name="description" content="Try to lie in a job application email. A real fact checker locks the draft until every claim is backed up.">
 <meta property="og:title" content="Job Copilot demo">
-<meta property="og:description" content="Scores job postings against a profile, drafts the application, and fact-checks every claim. Try it in your browser.">
+<meta property="og:description" content="Try to lie in a job application email. A real fact checker locks the draft until every claim is backed up.">
 <meta property="og:type" content="website">
-<meta name="claude:search" content="A demo of Job Copilot, a tool that scores job postings against a profile, writes a resume summary, bullets and email, and checks every claim. Visitors browse five made-up jobs sorted by score, open one to see its score, kit and history, and tap example sentences to see what the fact checker says. White page with a green band, black type and score bars.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<!-- Built by build.py. Headings use Space Grotesk, SIL Open Font License 1.1 (font/OFL.txt). -->
+<!-- Built by build.py. Edit template.html, not index.html. Space Grotesk: SIL Open Font License 1.1 (font/OFL.txt). -->
 <style>
 @font-face{font-family:"Space Grotesk";font-weight:300 700;font-display:swap;src:url(data:font/woff2;base64,__FONT__) format("woff2")}
-:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#ecf5f0);--soft:light-dark(#4b5751,#a9bdb2);--mist:light-dark(#eafaf2,#10231a);--line:light-dark(#c3d5cb,#2b4437);--band:light-dark(#00a862,#0a4a30);--on:light-dark(#0b0b10,#f2fbf6);--key:light-dark(#00794a,#4fd49a);--bad:light-dark(#b3261e,#ff9d92);--warn:light-dark(#855000,#f0c25a)}
+:root{
+  color-scheme:light dark;
+  --ground:light-dark(#e6e7ea,#0a0a0b);--sheet:light-dark(#fff,#18191b);--well:light-dark(#d3d5da,#222428);
+  --ink:light-dark(#111214,#f3f3f4);--soft:light-dark(#55585f,#a2a5ab);--line:light-dark(#c9ccd2,#303236);
+  --knob:light-dark(#111214,#f3f3f4);--on-knob:light-dark(#fff,#111214);--off:light-dark(#d5d7dc,#2a2c30);
+  /* The only colour on the page. It appears when something in the email is false. */
+  --false:#ff4420;--false-text:light-dark(#bd2700,#ff7a5c);
+  --lift:light-dark(0 1px 1px #1014200f,0 1px 1px #0000),light-dark(0 18px 40px -18px #10142047,0 18px 40px -18px #000);
+  --spring:linear(0,.012,.045,.156,.302,.455,.597,.72,.82,.897,.951,.988,1.011,1.023,1.027,1.026,1.022,1.012,1.004,1);
+  --out:cubic-bezier(.22,1,.36,1);
+}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip;overflow-wrap:break-word}
-h1,h2,h3,b.n{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:600;line-height:1.15;margin:0;text-wrap:balance}
-h1{font-size:clamp(34px,5vw,50px);line-height:1.05}h2{font-size:clamp(26px,3vw,32px)}h3{font-size:19px;margin:32px 0 10px}
-p{margin:0;max-width:68ch}ul,ol{margin:0;padding:0;list-style:none}small{display:inline-block;font-size:14px;line-height:1.45;color:var(--soft)}
-.band{padding:clamp(28px,4vw,52px) max(5vw,16px)}.in{max-width:1240px;margin:auto}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px clamp(28px,5vw,72px)}
-button{font:inherit;color:inherit;text-align:start;background:none;border:0;width:100%;min-height:44px;cursor:pointer}
-:focus-visible{outline:3px solid var(--key);outline-offset:2px}
-.top{background:var(--band);color:var(--on)}.top p{margin-top:14px;font-size:17px}.top small{color:inherit}.top :focus-visible{outline-color:var(--on)}
-.top li{border-top:1px solid}.top li:last-child{border-bottom:1px solid}.top button{padding:9px 0}.top button:hover b{text-decoration:underline}.top button span{display:block}
-.jobs{display:grid;grid-template-columns:minmax(280px,1fr) minmax(0,2fr);gap:clamp(28px,4vw,56px);margin-top:20px;align-items:start}
-#list{position:sticky;top:16px;border-top:1px solid var(--line)}#list li{border-bottom:1px solid var(--line)}
-#list button{display:grid;grid-template-columns:50px 1fr;gap:0 12px;padding:12px}#list button:hover{background:var(--mist)}
-#list [aria-pressed=true]{background:var(--mist);box-shadow:inset 0 0 0 2px var(--key)}
-b.n{font-size:30px;font-variant-numeric:tabular-nums}
-.bar{display:block;height:8px;background:var(--line);border-radius:4px;overflow:hidden}.bar i{display:block;height:100%;background:var(--key)}#list .bar{grid-column:1/-1;margin-top:8px;height:5px}
-.skip .bar i{background:var(--soft)}
-#job:focus{outline:0}.sum{display:flex;gap:16px;align-items:baseline;margin:18px 0 12px}.sum b{font-size:56px;line-height:1}
-.part{display:grid;grid-template-columns:auto 1fr 32px;gap:14px;align-items:center;margin:6px 0}.part span:first-child{width:11.5em}.part span:last-child{text-align:end;font-variant-numeric:tabular-nums}
-.dot li{padding-left:18px;position:relative;margin:4px 0}.dot li::before{content:"";position:absolute;left:0;top:.62em;width:7px;height:7px;border-radius:50%;background:var(--key)}.dot.gap li::before{background:none;border:2px solid var(--bad)}
-.rows li{padding:10px 0;border-top:1px solid var(--line)}.rows li:last-child{border-bottom:1px solid var(--line)}.rows small{display:block}
-.ok{color:var(--key)}.no{color:var(--bad)}.look{color:var(--warn)}.ok,.no,.look{font-weight:600}
-.mail,pre{background:var(--mist);padding:18px;border-radius:6px;white-space:pre-wrap;font:inherit;margin:0;overflow-wrap:anywhere}
-summary{cursor:pointer;padding:12px 0;font-weight:600}details{margin-top:24px}
-.mist{background:var(--mist)}.mist .two{margin-top:22px;align-items:start}.mist h3{margin-top:0}
-#claims li{border-top:1px solid var(--line)}#claims li:last-child{border-bottom:1px solid var(--line)}#claims button{padding:12px 28px 12px 0;position:relative}#claims button::after{content:"+";position:absolute;right:4px;top:8px;font-size:22px}#claims [aria-expanded=true]::after{content:"\2212"}#claims button:hover{color:var(--key)}
-.out{padding:0 0 16px}.out p+p{margin-top:6px}
-#job .two{row-gap:0}#job p.ok,#profile p{margin-bottom:8px}
-.top a{color:inherit;font-weight:600}
-.id{font-weight:600;color:var(--key)}
-@media(max-width:820px){.two,.jobs{grid-template-columns:minmax(0,1fr)}#list{position:static}#job{scroll-margin-top:12px}}
-@media(max-width:480px){.part{grid-template-columns:1fr auto;gap:2px 10px}.part .bar{grid-column:1/-1;grid-row:2}}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-x:clip;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}ul{list-style:none}
+h1,h2{font-weight:500;letter-spacing:-.035em;line-height:1;text-wrap:balance}
+h1{font-size:clamp(42px,6vw,76px)}h2{font-size:clamp(32px,4.4vw,52px)}
+h3{font-size:16px;font-weight:600}
+p{max-width:62ch;text-wrap:pretty}
+a{color:inherit;text-underline-offset:3px}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;text-align:start;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.soft{color:var(--soft)}.small{font-size:14px;line-height:1.5}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.wrap{max-width:1200px;margin:auto;padding:0 clamp(18px,4vw,48px)}
+section{padding-top:clamp(88px,12vw,150px)}
+
+.bar{display:flex;align-items:center;gap:16px;padding-top:18px;padding-bottom:18px}
+.bar b{font-weight:600}.bar span{flex:1}
+#theme{min-height:44px;padding:0 18px;border-radius:99px;background:var(--sheet);box-shadow:var(--lift);font-weight:500}
+#theme:active{transform:scale(.95)}
+
+/* The email and its lock */
+#try{padding-top:clamp(12px,2.4vw,32px);display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0 clamp(28px,4.5vw,64px);grid-template-rows:auto 1fr}
+#intro{grid-column:2}#intro p{margin-top:16px}
+#letter{grid-column:1;grid-row:1/3;align-self:start;background:var(--sheet);border-radius:28px;box-shadow:var(--lift);padding:clamp(20px,2.6vw,34px)}
+#letter dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--line);font-size:15px}
+#letter dt{color:var(--soft)}
+#body{white-space:pre-wrap;font:16.5px/1.85 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.fact{display:inline-flex;align-items:center;gap:5px;vertical-align:baseline;overflow:clip;overflow-clip-margin:4px;white-space:nowrap;line-height:1.4;padding:2px 7px;margin:0 -1px;border-radius:8px;font-weight:600;background:var(--ground);transition:background .25s,color .25s,scale .2s var(--out)}
+.fact::after{content:"";width:7px;height:11px;flex:none;background:currentColor;opacity:.5;clip-path:polygon(50% 0,100% 36%,0 36%,0 64%,100% 64%,50% 100%,0 64%,0 36%)}
+.fact:active{scale:.94}
+.fact.bad{background:var(--false);color:#111214}
+.fact.missed{background:none;box-shadow:inset 0 0 0 2px var(--false)}
+@media(hover:hover){.fact:hover::after{opacity:1}}
+
+#dock{grid-column:2;padding-top:30px;display:flex;flex-direction:column}
+#said{order:1;padding-top:20px}#under{order:2;margin-top:auto}
+#said li{display:grid;grid-template-columns:10px 1fr;gap:0 12px;animation:rise .45s var(--spring)}
+#said li::before{content:"";width:10px;height:10px;margin-top:7px;border-radius:50%;background:var(--ink)}
+#said .bad::before{background:var(--false)}#said .missed::before{background:none;box-shadow:inset 0 0 0 2.5px var(--false)}
+#said ul{display:grid;gap:12px}#said b{font-weight:600}#said p{grid-column:2}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}}
+#slide{position:relative;height:72px;border-radius:99px;background:var(--well);box-shadow:inset 0 2px 5px light-dark(#10142033,#000a),0 1px 0 light-dark(#fff,#2c2e33);overflow:clip;user-select:none;-webkit-user-select:none}
+#label{position:absolute;inset:0 24px 0 84px;display:grid;place-items:center;font-weight:500;color:var(--soft);transition:opacity .2s;pointer-events:none;text-align:center;line-height:1.25}
+#knob{position:absolute;left:6px;top:6px;width:60px;height:60px;border-radius:50%;background:var(--knob);color:var(--on-knob);display:grid;place-items:center;touch-action:none;cursor:grab;will-change:transform;box-shadow:0 3px 8px #0004}
+#knob:active{cursor:grabbing}#knob:focus-visible{outline-offset:-7px;outline-color:var(--on-knob)}
+#knob svg{width:24px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+#knob .done{display:none}.saved #knob .done{display:block}.saved #knob .go{display:none}
+.saved #label{inset:0 84px 0 24px;color:var(--ink)}
+.bolt{position:absolute;top:0;bottom:0;width:14px;margin-left:-7px;background:var(--false);border-radius:0 0 7px 7px;transform:translateY(-105%);transition:transform .24s var(--out),left .4s var(--spring)}
+.bolt.in{transform:none;transition:transform .5s var(--spring),left .4s var(--spring)}
+.hit .bolt.in{animation:hit .38s}
+@keyframes hit{20%{transform:translateX(6px)}50%{transform:translateX(-4px)}75%{transform:translateX(2px)}}
+#under{display:flex;justify-content:space-between;align-items:end;gap:16px;padding-top:20px}
+#reset{flex:none;min-height:44px;margin-bottom:-11px;font-weight:500;text-decoration:underline;text-underline-offset:3px;white-space:nowrap}
+
+/* Score rail */
+#scores .head{display:grid;grid-template-columns:1fr auto;align-items:end;gap:24px}
+#scores .head p{margin-top:14px}
+#dots{display:flex;gap:clamp(8px,1.3vw,16px)}
+.digit{display:grid;grid-template-columns:repeat(5,1fr);gap:clamp(2px,.35vw,4px)}
+.digit i{width:clamp(7px,1.15vw,14px);aspect-ratio:1;border-radius:50%;background:var(--ink);transform:scale(.3);opacity:.22;transition:transform .5s var(--spring),opacity .25s;transition-delay:calc(var(--n)*7ms)}
+.digit i.on{transform:none;opacity:1}
+#rail{position:relative;height:64px;margin-top:34px;border-radius:99px;background:var(--well);box-shadow:inset 0 2px 5px light-dark(#10142033,#000a),0 1px 0 light-dark(#fff,#2c2e33);touch-action:pan-y;cursor:pointer}
+#rail .cut{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--ground)}
+#rail .stop{position:absolute;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--soft)}
+#pick{position:absolute;top:6px;left:0;width:52px;height:52px;margin-left:-26px;border-radius:50%;background:var(--knob);box-shadow:0 3px 8px #0004;cursor:grab;will-change:transform}
+#pick::after{content:"";position:absolute;inset:20px;border-radius:50%;background:var(--on-knob)}
+#pick:active{cursor:grabbing}
+#zones{position:relative;height:26px;margin:8px 32px 0}#zones span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+#names{display:flex;gap:8px;margin-top:14px;overflow-x:auto;scrollbar-width:none;padding:4px;margin-inline:-4px}
+#names button{flex:1 0 auto;min-height:44px;padding:8px 16px;border-radius:99px;font-weight:500;color:var(--soft);transition:background .25s,color .25s;white-space:nowrap;text-align:center}
+#names [aria-pressed=true]{background:var(--sheet);color:var(--ink);box-shadow:var(--lift)}
+#job{background:var(--sheet);border-radius:28px;box-shadow:var(--lift);padding:clamp(20px,3.4vw,44px);margin-top:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:32px clamp(28px,5vw,72px)}
+#job h2{font-size:clamp(26px,3vw,36px);line-height:1.08}#job h2+p{margin:8px 0 2px;font-weight:500}
+#job h3{margin:26px 0 8px}#job .right h3:first-child{margin-top:0}
+.parts{margin-top:24px;display:grid;gap:12px}.parts div{display:grid;grid-template-columns:1fr auto;gap:5px}
+.parts dd{font-weight:600;font-variant-numeric:tabular-nums}.parts i{grid-column:1/-1;height:6px;border-radius:9px;background:var(--off);overflow:clip}.parts i::after{content:"";display:block;height:100%;width:var(--v);background:var(--ink);border-radius:9px}
+.marks li{display:grid;grid-template-columns:18px 1fr;margin:3px 0}.marks li::before{content:"";width:8px;height:8px;margin-top:8px;border-radius:50%;background:var(--ink)}.marks .gap::before{background:none;box-shadow:inset 0 0 0 2px var(--ink)}
+.proof{border-top:1px solid var(--line)}.proof:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;padding:12px 0;list-style:none;display:grid;grid-template-columns:1fr 14px;gap:14px;align-items:baseline}summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:20px;line-height:1;text-align:center}[open]>summary::after{content:"\2212"}
+.gapped{margin-top:26px}
+details>:not(summary){padding-bottom:14px}
+pre{margin:0;white-space:pre-wrap;font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+
+/* Next steps and notes */
+#next .two,#about .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px clamp(28px,6vw,96px);margin-top:32px}
+#week{display:flex;gap:10px;margin-bottom:12px}#week i{width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--soft)}#week .on{background:var(--ink);box-shadow:none}
+#todo button{width:100%;padding:14px 0;border-top:1px solid var(--line)}#todo li:last-child button{border-bottom:1px solid var(--line)}
+#todo b{display:block;font-weight:600}@media(hover:hover){#todo button:hover b{text-decoration:underline;text-underline-offset:3px}}
+#about h3{margin-bottom:6px}#about p+h3{margin-top:24px}
+footer{padding:72px 0 48px}
+
+@media(max-width:820px){
+  #try{display:block}#letter{margin-top:26px}
+  /* The lock stays in view while the facts above it change. */
+  #dock{position:sticky;bottom:0;z-index:2;margin:0 -18px;padding:12px 18px 10px;background:var(--ground)}
+  #said{order:0;padding:0 0 12px;max-height:23vh;overflow:auto;font-size:15px}#said ul{gap:8px}#said .truth{display:none}
+  #slide{height:64px}#knob{width:52px;height:52px}#label{inset:0 18px 0 72px}.saved #label{inset:0 72px 0 18px}
+  #under{padding-top:8px}
+  #job,#next .two,#about .two{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:560px){.bar span{display:none}.bar b{flex:1}#scores .head{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header class="band top"><div class="in two">
-<div><h1>Job Copilot demo</h1>
-<p>Job Copilot scores a job posting against your profile, writes a resume summary, bullets and an email, checks each claim, and saves the email as a Gmail draft. It never sends anything.</p>
-<p><small>The applicant, <a href="#profile">Maya Rao</a>, and all companies and jobs here are made up. The results come from running the app with its offline demo rules, not a live AI model. The Gmail step was a stand-in.</small></p>
-<p><small>Built by <a href="https://github.com/AryanTiwari0808" target="_blank" rel="noopener">Aryan Tiwari</a> with Python, CrewAI, Gemini, FastAPI and SQLite.</small></p></div>
-<div><h2 id="todayh"></h2><p id="week"></p><ul id="today" style="margin-top:14px"></ul></div>
-</div></header>
-<main>
-<section class="band"><div class="in"><h2>Jobs, best fit first</h2>
-<div class="jobs"><ul id="list"></ul><article id="job" tabindex="-1" aria-label="Selected job"></article></div></div></section>
-<section class="band mist"><div class="in"><h2>Try the fact checker</h2>
-<p style="margin-top:10px">Each sentence was put into a kit and checked against the profile. Decide whether it is true, then tap it to see what the checker said. An error blocks the Gmail draft.</p>
-<div class="two"><ul id="claims"></ul><div id="profile"></div></div></div></section>
+<header class="wrap bar"><b>Job Copilot</b><span class="soft">Scores a job, drafts the application, checks every claim.</span><button id="theme" type="button"></button></header>
+<main class="wrap">
+<section id="try">
+  <div id="intro"><h1>Try to lie in this email.</h1>
+    <p>Job Copilot drafted it for Maya. Tap a marked fact to change it. Each false claim the checker catches drops a bolt, and the draft can’t be saved.</p></div>
+  <div id="letter"><dl><dt>To</dt><dd id="to"></dd><dt>Subject</dt><dd id="subject"></dd></dl><div id="body"></div></div>
+  <div id="dock">
+    <div id="said" role="status"></div>
+    <div id="slide"><div id="label" aria-hidden="true"></div><button id="knob" type="button"><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg><svg class="done" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l5 5L19 7"/></svg></button></div>
+    <div id="under"><span class="small soft">A recorded run with made-up people and jobs, and no live AI or Gmail. <a href="#about">How it was made</a></span><button id="reset" class="small" type="button">Reset</button></div>
+  </div>
+</section>
+
+<section id="scores">
+  <div class="head"><div><h2>Which jobs are worth it?</h2><p>Five postings, scored against Maya’s profile. Drag the knob to a job to see why it got its score.</p></div>
+  <div id="dots" aria-hidden="true"></div></div>
+  <div id="rail"><button id="pick" type="button" role="slider" aria-label="Job by score" aria-valuemin="0" aria-valuemax="100"></button></div>
+  <div id="zones" class="small soft" aria-hidden="true"></div>
+  <div id="names"></div>
+  <article id="job" aria-label="Selected job"></article>
+</section>
+
+<section id="next"><h2 id="date"></h2>
+  <div class="two"><div><div id="week" aria-hidden="true"></div><p id="count"></p></div><ul id="todo"></ul></div>
+</section>
+
+<section id="about"><h2>What’s real here</h2>
+  <div class="two">
+    <div><h3>Real</h3><p>The scores, emails and checker messages came from running the app’s own Python code. For the email above, the checker ran on all <span id="versions"></span> versions you can make.</p>
+      <h3>Not real</h3><p>Maya, the companies and the jobs are made up. This run used the app’s offline demo rules in place of Gemini, and a stand-in for Gmail. This page sends nothing anywhere.</p></div>
+    <div><h3>What the checker can’t do</h3><p>It compares words and numbers, not meaning. Change “p95 API latency” to “AWS costs” and it passes, though it’s false. That’s why the app only saves a draft: a person reads it and presses Send.</p>
+      <h3>Built with</h3><p>Python, CrewAI, Gemini, FastAPI, Streamlit, SQLite and the Gmail API.</p></div>
+  </div>
+</section>
+<footer>Built by <a href="https://github.com/AryanTiwari0808" target="_blank" rel="noopener">Aryan Tiwari</a></footer>
 </main>
 <script>{
 const D=__DATA__;
 const $=id=>document.getElementById(id);
 // Every value goes in as text, never as markup.
 const h=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids.filter(k=>k!=null&&k!==''));return e};
-const list=(cls,items,make=t=>[t])=>h('ul',cls,...items.map(i=>h('li','',...make(i))));
+const button=(cls,run,...kids)=>{const b=h('button',cls,...kids);b.type='button';b.onclick=run;return b};
 const day=(s,o={day:'numeric',month:'long'})=>new Date(s.length>10?s:s+'T00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',...o});
-const name=s=>{s=s.replace('_',' ');return s[0].toUpperCase()+s.slice(1)};
-const bar=n=>{const i=h('i');i.style.width=n+'%';const b=h('span','bar',i);b.ariaHidden=true;return b};
-const button=(run,...kids)=>{const b=h('button','',...kids);b.type='button';b.onclick=()=>run(b);return b};
-const evidence=id=>h('small','',h('span','id',id),' in the profile: ',D.evidence[id]);
+const cap=s=>{s=s.replace('_',' ');return s[0].toUpperCase()+s.slice(1)};
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+const calm=matchMedia('(prefers-reduced-motion:reduce)');
 
-const issues=(found,pass)=>{
-  if(!found.length)return[h('p','ok',pass)];
-  return found.map(i=>h('p','',h('span',i.level=='error'?'no':'look',i.level=='error'?'Error: ':'Warning: '),`${i.where} ${i.message}.`))};
+// A spring that calls draw(x) while it moves and sleeps when it settles. onstep may stop it early.
+const spring=(draw,onstep)=>{
+  const s={x:0,v:0,to:0,k:170,c:20,on:false,last:0};
+  const frame=t=>{
+    let left=Math.min((t-s.last)/1000,1/30);s.last=t;
+    for(;left>0;left-=1/240){s.v+=(-s.k*(s.x-s.to)-s.c*s.v)/240;s.x+=s.v/240}
+    if(Math.abs(s.v)<2&&Math.abs(s.to-s.x)<.3){s.x=s.to;s.v=0;s.on=false}
+    onstep?.(s);draw(s.x);
+    if(s.on)requestAnimationFrame(frame)};
+  s.go=to=>{s.to=to;
+    if(calm.matches){s.x=to;s.v=0;onstep?.(s);if(s.to!=to)s.x=s.to;draw(s.x);return}
+    if(!s.on){s.on=true;s.last=performance.now();requestAnimationFrame(frame)}};
+  s.hold=x=>{s.on=false;s.v=0;s.x=x;draw(x)};
+  return s};
 
-const open=(id,move)=>{
-  const j=D.jobs.find(j=>j.id==id),f=j.fields,a=j.analysis,k=j.kit;
-  $('list').querySelectorAll('button').forEach(b=>b.ariaPressed=b.dataset.id==id);
+// Pointer drag with the speed at release. A press that never moves is reported as a tap.
+const drag=(el,{start,move,end})=>{
+  let id=null,from,last,at,speed,moved;
+  el.addEventListener('pointerdown',e=>{if(e.button||id!==null)return;id=e.pointerId;el.setPointerCapture(id);from=last=e.clientX;at=e.timeStamp;speed=0;moved=false;start(e)});
+  el.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;
+    const dt=e.timeStamp-at;if(dt>0)speed=.6*speed+.4*(e.clientX-last)/dt*1000;
+    last=e.clientX;at=e.timeStamp;if(Math.abs(last-from)>4)moved=true;if(moved)move(last-from,e)});
+  const stop=e=>{if(e.pointerId!==id)return;id=null;end(moved,speed,e)};
+  el.addEventListener('pointerup',stop);el.addEventListener('pointercancel',stop)};
+
+/* ---- The email and its lock ---- */
+const E=D.email,picks=E.facts.map(()=>0),orrin=D.jobs.find(j=>j.kit&&j.kit.kit.subject==E.subject);
+$('to').textContent=`${orrin.fields.contact_name}, ${orrin.fields.company}`;
+$('subject').textContent=E.subject;
+$('versions').textContent=Object.keys(E.results).length;
+
+const chips=E.facts.map((f,n)=>{
+  const word=h('span','',f.choices[0][0]);
+  const b=button('fact',()=>{
+    const wide=b.offsetWidth;picks[n]=(picks[n]+1)%f.choices.length;
+    word.textContent=f.choices[picks[n]][0];
+    if(!calm.matches){
+      const easing=getComputedStyle(document.documentElement).getPropertyValue('--spring');
+      b.animate([{width:wide+'px'},{width:b.offsetWidth+'px'}],{duration:420,easing});
+      word.animate([{transform:'translateY(1.3em)'},{transform:'none'}],{duration:420,easing})}
+    update()},word);
+  b.title='Tap to change';return b});
+E.text.forEach((t,n)=>$('body').append(t,chips[n]??''));
+
+const slide=$('slide'),knob=$('knob');
+const bolts=E.facts.map(()=>{const b=h('span','bolt');b.ariaHidden=true;slide.insertBefore(b,knob);return b});
+let locked=[],saved=false,far=0,stop=0;
+const place=x=>knob.style.transform=`translateX(${x}px)`;
+const hit=()=>{slide.classList.remove('hit');void slide.offsetWidth;slide.classList.add('hit')};
+const lock=spring(place,s=>{
+  // Bolts and both ends are solid, however fast the knob arrives.
+  if(locked.length&&s.x>=stop&&(s.v>0||s.to>0)){if(s.to>0||s.v>200)hit();s.x=stop;s.v=-Math.abs(s.v)*.35;s.to=0;s.on=!calm.matches}
+  else if(s.x>far){s.x=far;s.v=0}
+  else if(s.x<0){s.x=0;s.v*=-.3}
+  if(!locked.length&&!saved&&s.to==far&&s.x>=far-1)save()});
+const measure=()=>{
+  far=slide.clientWidth-knob.offsetWidth-12;
+  const first=slide.clientWidth*.42;
+  locked.forEach((n,i)=>bolts[n].style.left=first+i*Math.min(34,(slide.clientWidth*.5)/locked.length)+'px');
+  stop=first-7-knob.offsetWidth-6;
+  if(saved)lock.hold(far)};
+const save=()=>{saved=true;say()};
+const tryIt=()=>lock.go(saved?0:far);
+
+const say=()=>{
+  const found=E.results[picks.join('')].map(i=>E.issues[i]);
+  const missed=E.facts.map((f,n)=>n).filter(n=>!E.facts[n].choices[picks[n]][1]&&!locked.includes(n));
+  const row=(cls,title,...more)=>h('li',cls,h('p','',h('b','',title)),...more);
+  const rows=locked.map(n=>row('bad',cap(found.find(i=>i.fact==n&&i.level=='error').text),h('p','small soft truth',`${E.facts[n].source=='posting'?'Posting':'Profile'}: ${E.facts[n].truth.replace(/ \([^()]*\)$/,'')}`)));
+  if(saved)rows.push(row('','Saved as a draft. Nothing was sent.',h('p','small soft','In the real app it’s now in Gmail, waiting for you to read it and press Send.')));
+  if(missed.length)rows.push(row('missed',locked.length?'One lie got through.':'It passed, and it’s false.',h('p','small soft','Maya cut latency by 40%, not AWS costs. The checker compares words and numbers, not meaning.')));
+  if(!rows.length)rows.push(row('',picks.some(Boolean)?'Still true. The checker accepts the new wording.':'Every claim checks out.'));
+  $('said').replaceChildren(h('ul','',...rows));
+  chips.forEach((c,n)=>{c.classList.toggle('bad',locked.includes(n));c.classList.toggle('missed',missed.includes(n));
+    c.ariaLabel=`${E.facts[n].choices[picks[n]][0]}. ${locked.includes(n)?'False. ':''}Change this fact`});
+  slide.classList.toggle('saved',saved);
+  $('label').textContent=locked.length?'':saved?'Slide back to undo':'Slide to save draft';
+  knob.ariaLabel=saved?'Undo the saved draft':locked.length?`Save draft, blocked by ${locked.length} false claim${locked.length>1?'s':''}`:'Save draft';
+  $('reset').hidden=!picks.some(Boolean)};
+const update=()=>{
+  const found=E.results[picks.join('')].map(i=>E.issues[i]);
+  locked=[...new Set(found.filter(i=>i.level=='error').map(i=>i.fact))];
+  saved=false;measure();lock.go(0);
+  bolts.forEach((b,n)=>b.classList.toggle('in',locked.includes(n)));
+  say()};
+$('reset').onclick=()=>{picks.fill(0);chips.forEach((c,n)=>c.firstChild.textContent=E.facts[n].choices[0][0]);update();chips[0].focus({preventScroll:true})};
+
+let grab=0,bumped=false,dragged=false;
+drag(knob,{
+  start(){grab=lock.x;bumped=false;dragged=false;lock.hold(lock.x)},
+  move(dx){
+    let x=clamp(grab+dx,0,far);
+    if(locked.length&&x>stop){if(!bumped){bumped=true;hit()}x=stop+Math.min(5,(x-stop)*.06)}
+    else bumped=false;
+    lock.hold(x)},
+  end(moved,speed){
+    dragged=moved;if(!moved)return;
+    lock.v=speed;
+    if(saved){if(lock.x<far*.6||speed<-600){saved=false;lock.go(0);say()}else lock.go(far)}
+    else lock.go(!locked.length&&(lock.x>far*.7||speed>900)?far:0)}});
+knob.addEventListener('click',()=>{if(dragged){dragged=false;return}if(saved){saved=false;lock.go(0);say()}else tryIt()});
+new ResizeObserver(measure).observe(slide);
+
+/* ---- Score rail ---- */
+const GLYPH=['0e11111111110e','040c040404040e','0e11010204081f','1f02040201110e','02060a121f0202','1f101e0101110e','0608101e11110e','1f010204080808','0e11110e11110e','0e11110f01020c'];
+const digit=()=>h('div','digit',...Array.from({length:35},(_,n)=>{const i=h('i');i.style.setProperty('--n',n%5+(n/5|0));return i}));
+$('dots').append(digit(),digit());
+const show=score=>[...String(score).padStart(2,'0')].forEach((c,d)=>{
+  const rows=GLYPH[c].match(/../g).map(r=>parseInt(r,16));
+  [...$('dots').children[d].children].forEach((i,n)=>i.classList.toggle('on',rows[n/5|0]>>(4-n%5)&1))});
+
+const jobs=[...D.jobs].sort((a,b)=>a.score-b.score),rail=$('rail'),pick=$('pick'),PAD=32;
+const span=()=>rail.clientWidth-2*PAD,spot=score=>PAD+score/100*span();
+let current=null,shown=false;
+const near=x=>jobs.reduce((a,b)=>Math.abs(spot(b.score)-x)<Math.abs(spot(a.score)-x)?b:a);
+const slider=spring(x=>pick.style.transform=`translateX(${x}px)`);
+const centre=smooth=>{const box=$('names'),b=box.children[jobs.indexOf(current)];
+  box.scrollTo({left:b.offsetLeft-box.offsetLeft-(box.clientWidth-b.offsetWidth)/2,behavior:smooth?'smooth':'auto'})};
+const choose=(j,settle=true)=>{
+  if(settle)slider.go(spot(j.score));
+  if(j===current)return;
+  current=j;show(j.score);
+  [...$('names').children].forEach((b,n)=>b.ariaPressed=jobs[n]===j);
+  centre(shown&&!calm.matches);
+  pick.ariaValueNow=j.score;pick.ariaValueText=`${j.score}, ${j.verdict}: ${j.fields.title} at ${j.fields.company}`;
+  render(j);shown=true};
+
+const more=(title,...kids)=>h('details','proof',h('summary','',title),...kids);
+const render=j=>{
+  const f=j.fields,a=j.analysis,k=j.kit?.kit;
   const facts=[f.location,f.work_mode,f.salary,f.deadline&&'apply by '+day(f.deadline)].filter(Boolean).join(' · ');
-  const posting=h('details','',h('summary','','Read the posting'),h('pre','',j.posting));
+  const part=(name,v)=>{const i=h('i');i.style.setProperty('--v',v+'%');i.ariaHidden=true;return h('div','',h('dt','',name),h('dd','',v),i)};
+  const marks=(items,cls)=>items.map(t=>h('li',cls,h('span','',t)));
   $('job').replaceChildren(
-    h('h2','',f.title),h('p','',f.company),h('small','',facts),
-    h('div','sum',h('b','n',j.score),h('span','',`out of 100: ${j.verdict}`)),
-    ...[['Skills, 50%',a.skills],['Experience, 30%',a.experience],['Preferences, 20%',a.preferences]].map(([t,n])=>h('div','part',h('span','',t),bar(n),h('span','',n))),
-    h('div','two',h('div','',h('h3','','Strengths'),list('dot',a.strengths)),h('div','',h('h3','','Gaps'),list('dot gap',a.gaps))),
-    ...(k?[
-      h('h3','','Application kit'),...issues(k.issues,'Fact check passed.'),h('p','',k.kit.summary),
-      h('h3','','Resume bullets'),list('rows',k.kit.bullets,b=>[b.text,evidence(b.source)]),
-      h('h3','','Email'),h('div','mail',h('b','',k.kit.subject),'\n\n'+k.kit.body)]
-    :[h('h3','','Application kit'),h('p','','No kit was written for this job.')]),
-    h('h3','','History'),
-    list('rows',[...j.events].reverse(),e=>[`${day(e.at)}: ${name(e.status)}`,e.note&&h('small','',e.note)]),posting);
-  if(move){
-    const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
-    $('job').focus({preventScroll:true});
-    if($('job').getBoundingClientRect().top>innerHeight*.5||$('job').getBoundingClientRect().top<0)$('job').scrollIntoView({behavior:calm?'auto':'smooth'})}};
+    h('div','',h('h2','',f.title),h('p','',f.company),h('p','small soft',facts),
+      h('dl','parts',part('Skills, half the score',a.skills),part('Experience, 30%',a.experience),part('Preferences, 20%',a.preferences)),
+      h('h3','','Matches and gaps'),h('ul','marks',...marks(a.strengths,''),...marks(a.gaps,'gap'))),
+    h('div','right',
+      ...(k?[h('h3','','Resume bullets, each with its source'),
+        h('div','',...k.bullets.map(b=>more(b.text,h('p','small soft','Profile: '+D.evidence[b.source])))),
+        h('h3','','The rest of the kit'),
+        h('div','',more('Resume summary',h('p','',k.summary)),more('Email',h('pre','',k.subject+'\n\n'+k.body)),more('Job posting',h('pre','',j.posting)))]
+      :[h('h3','','No kit for this one'),h('p','soft',j.verdict=='skip'?'The score says skip, so no application was written.':'It scored a maybe. Writing the kit is the next step.'),
+        h('div','gapped',more('Job posting',h('pre','',j.posting)))]),
+      h('h3','','History'),h('ul','small',...j.events.map(e=>h('li','',`${day(e.at)}: ${cap(e.status)}${e.note?'. '+e.note:''}`)))))};
 
-const now=D.today,w=now.week;
-$('todayh').textContent='Next steps on '+day(D.as_of);
-$('week').textContent=`${w.applied} of ${w.goal} applications made this week, ${w.added} jobs added.`;
-$('today').append(...now.items.map(i=>h('li','',button(()=>open(i.job_id,true),h('b','',i.action),h('span','',i.label)))));
+$('names').append(...jobs.map(j=>button('',()=>choose(j),`${j.score}  ${j.fields.company}`)));
+const stops=jobs.map(j=>h('span','stop'));rail.prepend(...stops);
+// The app's own limits: below 50 skip, 70 and up apply.
+const cuts=[50,70].map(()=>h('span','cut'));rail.prepend(...cuts);
+$('zones').append(...[['Skip',25],['Maybe',60],['Apply',85]].map(([t,x])=>{const s=h('span','',t);s.style.left=x+'%';return s}));
+drag(rail,{
+  start(e){if(e.target!==pick)slider.go(clamp(e.clientX-rail.getBoundingClientRect().left,PAD,PAD+span()))},
+  move(dx,e){const x=clamp(e.clientX-rail.getBoundingClientRect().left,PAD,PAD+span());slider.hold(x);choose(near(x),false)},
+  end(moved,speed,e){slider.v=moved?speed:0;choose(near(clamp(e.clientX-rail.getBoundingClientRect().left,PAD,PAD+span())))}});
+pick.addEventListener('keydown',e=>{
+  const n=jobs.indexOf(current);
+  const to={ArrowRight:n+1,ArrowUp:n+1,ArrowLeft:n-1,ArrowDown:n-1,Home:0,End:jobs.length-1}[e.key];
+  if(to===undefined)return;e.preventDefault();choose(jobs[clamp(to,0,jobs.length-1)])});
+new ResizeObserver(()=>{stops.forEach((s,n)=>s.style.left=spot(jobs[n].score)+'px');cuts.forEach((c,n)=>c.style.left=spot([50,70][n])+'px');if(current)slider.hold(spot(current.score))}).observe(rail);
 
-$('list').append(...D.jobs.map(j=>{
-  const b=button(()=>open(j.id,true),h('b','n',j.score),h('span','',h('b','',j.fields.title),h('br'),j.fields.company,h('br'),h('small','',`${name(j.verdict)} · ${name(j.status)}`)),bar(j.score));
-  b.dataset.id=j.id;b.className=j.verdict;return h('li','',b)}));
-open(D.jobs[0].id);
+/* ---- Next steps, theme ---- */
+const w=D.today.week;
+$('date').textContent=`What to do on ${day(D.as_of)}`;
+$('week').append(...Array.from({length:w.goal},(_,n)=>h('i',n<w.applied?'on':'')));
+$('count').textContent=`${w.applied} of ${w.goal} applications made this week, ${w.added} jobs added.`;
+$('todo').append(...D.today.items.map(i=>h('li','',button('',()=>{
+  choose(jobs.find(j=>j.id==i.job_id));$('scores').scrollIntoView({behavior:calm.matches?'auto':'smooth'});pick.focus({preventScroll:true})},
+  h('b','',i.action),h('span','soft',i.label)))));
 
-const toggle=b=>{const show=b.ariaExpanded!='true';b.ariaExpanded=show;b.nextSibling.hidden=!show};
-$('claims').append(...D.claims.map((c,n)=>{
-  const out=h('div','out',...issues(c.issues,'Passed: no problems found.'),c.note&&h('p','',c.note),c.source?evidence(c.source):h('small','','A line in the email, checked against the whole profile.'));
-  out.hidden=true;out.id='claim'+n;
-  const b=button(toggle,c.text);b.ariaExpanded=false;b.setAttribute('aria-controls',out.id);
-  return h('li','',b,out)}));
-toggle($('claims').querySelectorAll('button')[1]);
+const root=document.documentElement,wantsDark=matchMedia('(prefers-color-scheme:dark)');
+const isDark=()=>root.dataset.theme?root.dataset.theme=='dark':wantsDark.matches;
+const nameTheme=()=>$('theme').textContent=isDark()?'Light mode':'Dark mode';
+try{const t=localStorage.getItem('theme');if(t)root.dataset.theme=t}catch{}
+$('theme').onclick=()=>{root.dataset.theme=isDark()?'light':'dark';try{localStorage.setItem('theme',root.dataset.theme)}catch{}nameTheme()};
+wantsDark.addEventListener('change',nameTheme);nameTheme();
 
-const p=D.profile,q=p.preferences;
-$('profile').append(h('h3','',`The profile: ${p.name}`),h('p','',`${p.headline}. ${p.years_experience} years of experience.`),
-  h('p','','Skills: '+p.skills.join(', ')+'.'),
-  h('p','',`Wants: ${q.roles.join(' or ')}, ${q.work_modes.join(' or ')}, ${q.locations.join(' or ')}.`),
-  list('rows',Object.entries(D.evidence),([id,t])=>[h('span','id',id),' '+t]));
+update();choose(jobs.at(-1));document.fonts.ready.then(()=>centre());
 }</script>
 </body>
 </html>
