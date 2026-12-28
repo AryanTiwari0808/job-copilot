@@ -10,3 +10,6 @@ profile.yaml
 credentials*.json
 client_secret*.json
 token*.json
+
+# Interview notes and other things not for the repository
+private/

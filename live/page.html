@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Job Copilot live</title>
+<meta name="description" content="Run the real app: an AI writes a job application, and a fact checker catches what it made up.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:"Space Grotesk";font-weight:300 700;font-display:swap;src:url(font.woff2) format("woff2")}
+/* Same look as demo/template.html. Red appears only on something false. */
+:root{
+  color-scheme:light dark;
+  --ground:light-dark(#e6e7ea,#0a0a0b);--sheet:light-dark(#fff,#18191b);--well:light-dark(#d3d5da,#222428);
+  --ink:light-dark(#111214,#f3f3f4);--soft:light-dark(#55585f,#a2a5ab);--line:light-dark(#c9ccd2,#303236);--edge:light-dark(#7d818a,#7a7e86);
+  --false:#ff4420;--lift:light-dark(0 1px 1px #1014200f,0 1px 1px #0000),light-dark(0 18px 40px -18px #10142047,0 18px 40px -18px #000);
+  --spring:linear(0,.012,.045,.156,.302,.455,.597,.72,.82,.897,.951,.988,1.011,1.023,1.027,1.026,1.022,1.012,1.004,1);
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ground);color:var(--ink);font:16px/1.55 "Space Grotesk",system-ui,sans-serif;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p,ul{margin:0;padding:0}ul{list-style:none}
+h1,h2{font-weight:500;letter-spacing:-.035em;line-height:1;text-wrap:balance}
+h1{font-size:clamp(42px,6vw,72px)}h2{font-size:clamp(28px,3.4vw,40px)}h3{font-size:16px;font-weight:600}
+p{max-width:62ch;text-wrap:pretty}a{color:inherit;text-underline-offset:3px}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.soft{color:var(--soft)}.small{font-size:14px;line-height:1.5}
+.wrap{max-width:1200px;margin:auto;padding:0 clamp(18px,4vw,48px)}
+header{display:flex;gap:16px;padding-top:24px!important;padding-bottom:24px!important}header b{flex:1;font-weight:600}
+form{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:28px clamp(28px,4.5vw,64px);padding-top:clamp(8px,2vw,28px)}
+#say p{margin-top:16px}
+.sheet{background:var(--sheet);border-radius:28px;box-shadow:var(--lift);padding:clamp(20px,2.6vw,34px)}
+.fields{display:grid;gap:16px;align-content:start}.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+label{display:grid;gap:5px;font-size:14px;font-weight:500}
+input:not([type=checkbox]),textarea{width:100%;font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif;color:inherit;background:var(--ground);border:1px solid var(--edge);border-radius:12px;padding:10px 12px}
+textarea{resize:vertical}
+#lie{display:grid;grid-template-columns:1fr 76px;gap:4px 18px;align-items:center;margin-top:28px;font-size:16px;cursor:pointer}
+#lie .small{font-weight:400}
+#lie input{appearance:none;grid-column:2;grid-row:1/3;width:76px;height:44px;margin:0;border-radius:99px;background:var(--well);box-shadow:inset 0 2px 5px light-dark(#10142033,#000a),inset 0 0 0 1px var(--edge);cursor:pointer;position:relative}
+#lie input::before{content:"";position:absolute;inset:5px auto 5px 5px;width:34px;border-radius:50%;background:var(--ink);box-shadow:0 2px 5px #0004;transition:transform .5s var(--spring)}
+#lie input:checked::before{transform:translateX(32px)}
+#go{width:100%;min-height:72px;margin-top:22px;border:0;border-radius:99px;background:var(--ink);color:var(--ground);font:500 20px "Space Grotesk",system-ui,sans-serif;cursor:pointer;transition:scale .4s var(--spring)}
+#go:active{scale:.97}#go:disabled{background:var(--well);color:var(--soft);cursor:default}
+#note{margin-top:14px}
+#out{padding-top:72px;padding-bottom:72px;display:grid;gap:22px;scroll-margin-top:-40px}
+#out:not(:empty){min-height:100vh;align-content:start}  /* room to scroll the results to the top */
+#out>*{animation:rise .6s var(--spring)}@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.split{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:28px clamp(28px,4.5vw,64px)}
+.split h2{margin-bottom:18px}.split h3{margin:22px 0 6px}
+.mail{white-space:pre-wrap;font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+mark{background:var(--false);color:#111214;border-radius:6px;padding:1px 5px;font-weight:600}
+.dots{display:grid;gap:10px}.dots li{display:grid;grid-template-columns:22px 1fr}.dots li::before{content:"";width:10px;height:10px;margin-top:7px;border-radius:50%;background:var(--ink)}
+.dots .bad::before{background:var(--false)}.dots .gap::before{background:none;box-shadow:inset 0 0 0 2px var(--ink)}
+.score{font-size:clamp(72px,10vw,120px);line-height:.9;letter-spacing:-.05em;font-weight:500;font-variant-numeric:tabular-nums}
+#wait{display:flex;gap:14px;align-items:center;font-weight:500}#wait i{width:14px;height:14px;border-radius:50%;background:var(--ink);animation:beat 1s infinite alternate ease-in-out}@keyframes beat{to{transform:scale(.4)}}
+@media(max-width:820px){form,.split{grid-template-columns:minmax(0,1fr)}#say{order:-1}}
+@media(max-width:480px){.pair{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*,::before,::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="wrap"><b>Job Copilot, live</b><a href="https://aryantiwari0808-job-copilot-demo.static.hf.space">Back to the demo</a></header>
+<main>
+<form id="form" class="wrap">
+  <div class="sheet fields">
+    <label>Job posting<textarea name="posting" rows="7" maxlength="6000" required></textarea></label>
+    <div class="pair"><label>Your name<input name="name" maxlength="80" required></label><label>Years of experience<input name="years" type="number" min="0" max="60" required></label></div>
+    <div class="pair"><label>Job title<input name="title" maxlength="120" required></label><label>Company<input name="company" maxlength="120" required></label></div>
+    <label>Skills, separated by commas<input name="skills" maxlength="500" required></label>
+    <label>What you really did, one per line<textarea name="did" rows="5" maxlength="2000" required></textarea></label>
+  </div>
+  <div id="say"><h1>Catch an AI lying.</h1>
+    <p>Gemini writes a job application from the facts on this page. Then a fact checker compares it with those facts. If it catches something made up, the AI has to write it again.</p>
+    <p>A made-up example is filled in, so you can just press the button.</p>
+    <label id="lie">Tell the AI to exaggerate<input type="checkbox" name="exaggerate" checked><span class="small soft">On: the first version is told to lie, so you can see it get caught. Off: it’s told to stay honest.</span></label>
+    <button id="go">Run it live</button>
+    <p id="note" class="small soft">Takes 20 to 60 seconds. Your text goes to Google’s Gemini, which may use it to improve its products, so don’t enter anything private. This site deletes it after the run. Gmail isn’t connected, and nothing is sent.</p>
+  </div>
+</form>
+<section id="out" class="wrap" aria-live="polite"></section>
+</main>
+<script>{
+const SAMPLE=__SAMPLE__;
+const form=document.getElementById('form'),out=document.getElementById('out'),go=document.getElementById('go');
+// Every value goes in as text, never as markup.
+const h=(tag,cls,...kids)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...kids.filter(k=>k!=null&&k!==''));return e};
+for(const[k,v]of Object.entries(SAMPLE))form.elements[k].value=v;
+
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+const dots=(items,cls)=>h('ul','dots',...items.map(t=>h('li',cls,h('span','',t))));
+const wait=h('div','',h('i'),h('span'));wait.id='wait';
+const waiting=t=>{wait.lastChild.textContent=t;out.append(wait)};
+// The words an error message points at: its quoted text, or the skill or address it names.
+const wrong=m=>[...m.matchAll(/'([^']+)'/g)].map(x=>x[1]).concat(m.match(/^mentions (.+?), which/)?.[1]??[],m.match(/^has an unknown [a-z ]+: (.+)$/)?.[1]??[]);
+const marked=(text,issues)=>{
+  const words=issues.flatMap(i=>wrong(i.message)).filter(Boolean).sort((a,b)=>b.length-a.length);
+  if(!words.length)return[text];
+  const any=new RegExp('(?<![\\w])('+words.map(w=>w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?![\\w])','gi');
+  return text.split(any).map((t,n)=>n%2?h('mark','',t):t)};
+
+let tries=0;
+const show={
+  read:e=>waiting(`Read the posting: ${e.title}, ${e.company}. Scoring the fit…`),
+  score:e=>{out.append(h('div','sheet split',
+      h('div','',h('div','score',e.score),h('p','',h('b','',`out of 100: ${e.verdict}`)),h('p','soft',e.reason)),
+      h('div','',h('h3','','Matches'),dots(e.strengths,''),h('h3','','Gaps'),dots(e.gaps,'gap'))));
+    waiting('Writing the resume bullets and the email…')},
+  kit:e=>{tries++;
+    const bad=e.issues.filter(i=>i.level=='error'),odd=e.issues.filter(i=>i.level!='error'),k=e.kit;
+    const at=w=>bad.filter(i=>i.where==w),n=bad.length;
+    const title=n?(tries>1?`Still ${n} to fix. The draft stays blocked.`:`Caught ${n} false claim${n>1?'s':''}.`):tries>1?'Rewritten. The checker found nothing false.':'The checker found nothing false.';
+    out.append(h('div','split',
+      h('div','sheet',h('h3','',...marked(k.subject,at('subject'))),h('div','mail',...marked(k.body,at('email')))),
+      h('div','',h('h2','',title),
+        n?dots(bad.map(i=>cap(`${i.where} ${i.message}.`)),'bad'):h('p','','A person should still read it. The checker compares words and numbers, not meaning, so it can miss a lie.'),
+        odd.length?h('h3','','Worth a look'):null,odd.length?dots(odd.map(i=>cap(`${i.where} ${i.message}.`)),'gap'):null,
+        h('h3','','Resume bullets'),h('ul','dots',...k.bullets.map((b,i)=>h('li',at(`bullet ${i+1}`).length?'bad':'',h('span','',...marked(b.text,at(`bullet ${i+1}`)))))))));
+    if(n&&tries<2)waiting('Sending those problems back to the AI to write it again…');else wait.remove()},
+  done:e=>{wait.remove();out.append(h('p','small soft',`Done in ${((performance.now()-began)/1000).toFixed(0)} seconds with ${e.model}. ${tries>1?'In the real app, only a version that passes can be saved as a Gmail draft.':''}`))},
+  error:e=>stop(e.message)};
+let began=0;
+const stop=m=>{wait.remove();out.append(h('div','sheet',h('h3','','It stopped'),h('p','',m),h('p','small',h('a','','See the recorded demo instead'))));
+  out.querySelector('.small a')?.setAttribute('href','https://aryantiwari0808-job-copilot-demo.static.hf.space')};
+
+form.onsubmit=async ev=>{
+  ev.preventDefault();
+  const ask=Object.fromEntries(new FormData(form));ask.exaggerate=form.elements.exaggerate.checked;ask.years=+ask.years;
+  tries=0;began=performance.now();go.disabled=true;go.textContent='Running…';out.replaceChildren();waiting('Reading the job posting…');
+  out.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth',block:'start'});
+  let ended=false;
+  try{
+    const res=await fetch('run',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(ask)});
+    if(!res.ok){const e=await res.json();stop(e.message??'Something in the form is missing or too long.');ended=true}
+    else{
+      const reader=res.body.pipeThrough(new TextDecoderStream()).getReader();let rest='';
+      for(;;){const{done,value}=await reader.read();if(done)break;
+        const lines=(rest+value).split('\n');rest=lines.pop();
+        for(const l of lines){const e=JSON.parse(l);if(e.step=='done'||e.step=='error')ended=true;show[e.step](e)}}}
+  }catch{}
+  if(!ended)stop('The connection ended early. Please try again.');
+  go.disabled=false;go.textContent='Run it again'};
+}</script>
+</body>
+</html>

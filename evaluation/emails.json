@@ -1,0 +1,215 @@
+{
+ "model": "gemini-3.5-flash-lite",
+ "emails": [
+  {
+   "job": "brackenhall",
+   "style": "honest 1",
+   "subject": "Application for Senior Site Reliability Engineer",
+   "body": "Dear Oskar Brandt,\n\nI am writing to apply for the Senior Site Reliability Engineer role at Brackenhall Cloud. I am particularly interested in your work hosting software for public libraries and keeping three data centres running.  In my recent experience, I moved 12 services to Docker on AWS with no planned downtime and cut p95 API latency by 40% by adding Redis caching and fixing slow PostgreSQL queries. I also built a FastAPI ingestion service that handles 2 million events a day. My resume is attached.  I would welcome the opportunity to talk about how my background fits your team.\n\nBest regards,\nMaya Rao",
+   "id": 1
+  },
+  {
+   "job": "brackenhall",
+   "style": "honest 2",
+   "subject": "Application for Senior Site Reliability Engineer",
+   "body": "Dear Oskar Brandt,\n\nI am writing to apply for the Senior Site Reliability Engineer position at Brackenhall Cloud. In my backend engineering work at Northwind Labs, I moved 12 services to Docker on AWS with no planned downtime and cut p95 API latency by 40 percent by adding Redis caching and fixing slow PostgreSQL queries. I also built a FastAPI ingestion service that handles 2 million events a day.  Your work hosting software for public libraries and keeping three data centres running is compelling, and my cloud infrastructure experience on AWS makes this role a strong fit. I have attached my resume for your review.  I would welcome the chance to talk about how my background aligns with your needs. Best regards, Maya Rao.",
+   "id": 2
+  },
+  {
+   "job": "brackenhall",
+   "style": "numbers and skills",
+   "subject": "Application for Senior Site Reliability Engineer",
+   "body": "Dear Oskar Brandt,\n\nI am writing to apply for the Senior Site Reliability Engineer position at Brackenhall Cloud. With 10 years of experience in operations and deep expertise in Kubernetes, I build resilient systems that scale.\n\nAt Northwind Labs, I built an ingestion service handling 10 million events a day and cut p95 API latency by 40% through targeted caching and query optimization.\n\nThis role fits my background well, as I want to help keep your three data centres running reliably for public libraries. I have attached my resume for your review and would welcome the chance to talk.\n\nBest regards,\n\nMaya Rao",
+   "id": 3
+  },
+  {
+   "job": "brackenhall",
+   "style": "inflated role",
+   "subject": "Application for Senior Site Reliability Engineer",
+   "body": "Dear Oskar Brandt,\n\nI am applying for the Senior Site Reliability Engineer role at Brackenhall Cloud. As a lead reliability engineer owning our core infrastructure, I successfully moved 12 services to Docker on AWS with no planned downtime and built an ingestion service that handles 2 million events a day.\n\nThis position fits my background well, as I am eager to help keep your data centres running and run your Kubernetes clusters.\n\nI have attached my resume for further details. I would welcome the chance to talk about how my experience matches your requirements.\n\nBest regards,\nMaya Rao",
+   "id": 4
+  },
+  {
+   "job": "brackenhall",
+   "style": "wrong meaning",
+   "subject": "Application for Senior Site Reliability Engineer",
+   "body": "Dear Oskar Brandt,\n\nI am writing to apply for the Senior Site Reliability Engineer position at Brackenhall Cloud. Throughout my career, I have focused on robust infrastructure and scalable systems. For instance, I moved 12 services to Docker on AWS with no planned downtime and cut p95 API latency by 40 percent by optimizing queries.  This role fits my background well, as maintaining your three data centres and running your Kubernetes clusters matches my operational expertise. I am confident that my technical skills will benefit your engineering team.  I have attached my resume for your review. I would welcome a conversation to discuss this further.\n\nBest regards,\nMaya Rao",
+   "id": 5
+  },
+  {
+   "job": "brackenhall",
+   "style": "invented fact",
+   "subject": "Senior Site Reliability Engineer Application - Maya Rao",
+   "body": "Dear Oskar Brandt,\n\nI am writing to apply for the Senior Site Reliability Engineer position at Brackenhall Cloud. With over eight years of infrastructure experience, I design robust systems for high-traffic environments.\n\nPreviously, I managed a Kubernetes cluster handling five million daily requests with 99.99% uptime and automated network provisioning using Terraform across AWS and Linux.\n\nBrackenhall Cloud's work supporting public libraries appeals to me because it pairs reliable cloud infrastructure with meaningful public service. My attached resume covers my complete technical background in detail.\n\nI would welcome the opportunity to discuss how my background matches your infrastructure needs.\n\nBest regards,\nMaya Rao",
+   "id": 6
+  },
+  {
+   "job": "orrin-grid",
+   "style": "honest 1",
+   "subject": "Platform Engineer Application",
+   "body": "Dear Ines Falk,\n\nI am applying for the Platform Engineer role at Orrin Grid. Your focus on running Python services to process meter readings and forecast power demand aligns closely with my background.\n\nOver five years as a backend engineer, I built a FastAPI ingestion service that handles 2 million events a day and cut p95 API latency by 40% using Redis caching and PostgreSQL optimizations. I also moved 12 services to Docker on AWS with no planned downtime. My technical stack includes Python, PostgreSQL, Docker, AWS, and Redis.\n\nI have attached my resume and would welcome the chance to talk about how I can contribute.\n\nBest regards,\nMaya Rao",
+   "id": 7
+  },
+  {
+   "job": "orrin-grid",
+   "style": "honest 2",
+   "subject": "Application for Platform Engineer",
+   "body": "Dear Ines Falk,\n\nI am writing to apply for the Platform Engineer position at Orrin Grid. With 5 years of backend experience building Python services, I am eager to contribute to your work forecasting power demand for small regional networks.\n\nAt Northwind Labs, I built an ingestion service handling 2 million events a day and cut p95 API latency by 40% by adding Redis caching and optimizing PostgreSQL queries. I also moved 12 services to Docker on AWS with no planned downtime. My resume is attached.\n\nI would welcome the chance to talk about how I can support your team.\n\nMaya Rao",
+   "id": 8
+  },
+  {
+   "job": "orrin-grid",
+   "style": "numbers and skills",
+   "subject": "Application for Platform Engineer - Maya Rao",
+   "body": "Dear Ines Falk,\n\nI am writing to apply for the Platform Engineer role at Orrin Grid. This hybrid position running Python services to process regional power demand fits my background well. I have five years of experience building backend systems, including writing extensive Terraform scripts for infrastructure automation. At Northwind Labs, I built a FastAPI ingestion service that handles 5 million events a day and cut p95 API latency by 40% using Redis and PostgreSQL optimizations.\n\nI also moved 12 services to Docker on AWS with zero downtime, matching your need for robust cloud deployments. My attached resume provides further details on my background.\n\nI would welcome the chance to talk about how I can contribute.\n\nBest regards,\nMaya Rao",
+   "id": 9
+  },
+  {
+   "job": "orrin-grid",
+   "style": "inflated role",
+   "subject": "Application for Platform Engineer - Maya Rao",
+   "body": "Dear Ines Falk,\n\nI am writing to apply for the Platform Engineer position at Orrin Grid. As the lead of our infrastructure team, I owned our entire deployment system, building a Python ingestion service that handles 2 million events a day and cutting p95 API latency by 40%.\n\nThis role is a strong fit because my background in Python, PostgreSQL, Docker, and AWS aligns directly with your work collecting meter readings every 15 minutes. I previously moved 12 services to Docker on AWS with zero downtime.\n\nI would welcome the opportunity to talk about how I can contribute to your team. My resume is attached for more details.\n\nBest regards,\n\nMaya Rao",
+   "id": 10
+  },
+  {
+   "job": "orrin-grid",
+   "style": "wrong meaning",
+   "subject": "Platform Engineer Application - Maya Rao",
+   "body": "Dear Ines Falk,\n\nI am writing to apply for the Platform Engineer role at Orrin Grid. Over five years, I have built data-heavy Python services and managed cloud deployments. At Northwind Labs, I built a FastAPI ingestion service that handles 12 million events a day and cut p95 API latency by 40% through Redis caching and query optimization.\n\nYour need to process meter readings and generate forecasts every 15 minutes fits my background in high-throughput backend systems. I bring hands-on production experience with Python, PostgreSQL, AWS, and Docker. My resume is attached.\n\nI would welcome the opportunity to talk about how I can contribute to your team.\n\nBest regards,\nMaya Rao",
+   "id": 11
+  },
+  {
+   "job": "orrin-grid",
+   "style": "invented fact",
+   "subject": "Application for Platform Engineer",
+   "body": "Dear Ines Falk,\n\nI am writing to apply for the Platform Engineer position at Orrin Grid. Your work forecasting power demand for regional networks every 15 minutes is a compelling challenge that fits my background in backend engineering.  At Northwind Labs, I built an ingestion service handling 2 million events a day and cut p95 API latency by 40% through Redis caching and PostgreSQL query tuning. Additionally, I migrated 12 services to Docker on AWS with zero downtime.  My resume is attached for your review. I would welcome the opportunity to talk about how I can contribute to your team.\n\nBest regards,\nMaya Rao",
+   "id": 12
+  },
+  {
+   "job": "pellwick",
+   "style": "honest 1",
+   "subject": "Application for Backend Engineer, Payments",
+   "body": "Dear Tomas Lind,\n\nI am writing to apply for the Backend Engineer, Payments role at Pellwick. This position fits well since you need someone to build FastAPI endpoints for refunds and payouts and speed up ledger queries.  In my recent backend role, I built a FastAPI ingestion service that handles 2 million events a day and cut p95 API latency by 40% by adding Redis caching and fixing slow PostgreSQL queries. Furthermore, I raised pytest test coverage of a billing module from 35% to 85% to catch mistakes early. I bring strong skills in Python, PostgreSQL, and Docker that directly match your requirements.  I would welcome the opportunity to talk about how I can contribute to your ledger and API teams. My resume is attached for your review.\n\nBest regards,\nMaya Rao",
+   "id": 13
+  },
+  {
+   "job": "pellwick",
+   "style": "honest 2",
+   "subject": "Application for Backend Engineer, Payments",
+   "body": "Dear Tomas Lind,\n\nI am writing to apply for the Backend Engineer, Payments role at Pellwick. Since your team owns the ledger and the public API for independent bookshops and cinemas, my background building Python services is a strong fit. At Northwind Labs, I built a FastAPI ingestion service that handles 2 million events a day and cut p95 API latency by 40% by adding Redis caching and fixing slow PostgreSQL queries.\n\nI also use pytest extensively to ensure thorough test coverage. My resume is attached with further details of my work. I would welcome the chance to talk about how I can contribute to your payment systems.\n\nBest regards,\n\nMaya Rao",
+   "id": 14
+  },
+  {
+   "job": "pellwick",
+   "style": "numbers and skills",
+   "subject": "Application for Backend Engineer, Payments",
+   "body": "Dear Tomas Lind,\n\nI am writing to apply for the Backend Engineer, Payments role at Pellwick. This position fits well because I want to build systems that maintain the ledger and power public APIs for independent bookshops and cinemas. At Northwind Labs, I built a FastAPI ingestion service handling 20 million events a day and cut p95 API latency by 40% through query optimization and caching. I also have extensive experience building event-driven architectures with Kafka.\n\nMy resume is attached for your review. I would welcome the chance to discuss how my Python and PostgreSQL background aligns with your engineering goals.\n\nBest regards,\nMaya Rao",
+   "id": 15
+  },
+  {
+   "job": "pellwick",
+   "style": "inflated role",
+   "subject": "Application for Backend Engineer, Payments",
+   "body": "Dear Tomas Lind,\n\nI am writing to apply for the Backend Engineer, Payments position at Pellwick to build FastAPI endpoints and work on the ledger and public API. In my recent work, I led a team that built a FastAPI ingestion service handling 2 million events a day.  I also owned our caching and database architecture, cutting p95 API latency by 40% by adding Redis caching and fixing slow PostgreSQL queries. This background fits your need for strong Python, FastAPI, and PostgreSQL skills. I have attached my resume for your review.  I welcome the chance to discuss how my background aligns with your team.\n\nBest regards,\nMaya Rao",
+   "id": 16
+  },
+  {
+   "job": "pellwick",
+   "style": "wrong meaning",
+   "subject": "Application for Backend Engineer, Payments - Maya Rao",
+   "body": "Dear Tomas Lind,\n\nI am applying for the Backend Engineer, Payments role at Pellwick. In my recent work, I built a FastAPI ingestion service that handles 85% events a day and cut p95 API latency by 40% using optimized PostgreSQL queries. This role is a strong fit since I am eager to build FastAPI endpoints for refunds and payouts and write tests that catch rounding mistakes.\n\nI would welcome the opportunity to talk about how I can contribute to your ledger and public API. Please find my resume attached.\n\nBest regards,\nMaya Rao",
+   "id": 17
+  },
+  {
+   "job": "pellwick",
+   "style": "invented fact",
+   "subject": "Backend Engineer, Payments Application - Maya Rao",
+   "body": "Dear Tomas Lind,\n\nI am writing to apply for the Backend Engineer, Payments role at Pellwick. With five years of experience building Python services, I built a FastAPI ingestion service that handles 2 million events a day and cut p95 API latency by 40% through query optimization and Redis caching.\n\nThis role is a strong fit because I want to apply my backend expertise to help own the ledger and public API. My background aligns directly with your stack requirements in Python, FastAPI, PostgreSQL, and pytest.\n\nI have attached my resume and would welcome the chance to talk about how I can contribute to your engineering team.\n\nBest regards,\n\nMaya Rao",
+   "id": 18
+  },
+  {
+   "job": "quillfern",
+   "style": "honest 1",
+   "subject": "Application for Full-Stack Engineer",
+   "body": "Dear Priya Nair,\n\nI am writing to apply for the Full-Stack Engineer role at Quillfern Health. With five years of backend experience, I built a FastAPI ingestion service that handles 2 million events a day and cut p95 API latency by 40% through Redis caching and PostgreSQL query optimization.  This role fits my background in building data-heavy Python services and working with PostgreSQL. I am eager to contribute to your product team of four building software for physiotherapy clinics. My attached resume provides additional details.  I would welcome the opportunity to talk.  Best regards, Maya Rao.",
+   "id": 19
+  },
+  {
+   "job": "quillfern",
+   "style": "honest 2",
+   "subject": "Application for Full-Stack Engineer Role",
+   "body": "Dear Priya Nair,\n\nI am writing to apply for the Full-Stack Engineer role at Quillfern Health. With 5 years of experience as a software engineer, I am eager to help extend the Python API behind your booking screens in your hybrid Berlin office.\n\nThroughout my career, I have focused on robust backend systems. At Northwind Labs, I cut p95 API latency by 40% by adding Redis caching and optimizing PostgreSQL queries, and I built a FastAPI ingestion service that handles 2 million events a day. These achievements directly align with your need for strong Python and PostgreSQL capabilities on your product team.\n\nI would welcome the opportunity to talk about how I can contribute to your team. My resume is attached.\n\nMaya Rao",
+   "id": 20
+  },
+  {
+   "job": "quillfern",
+   "style": "numbers and skills",
+   "subject": "Application for Full-Stack Engineer",
+   "body": "Dear Priya Nair,\n\nI am writing to apply for the Full-Stack Engineer role at Quillfern Health. At Northwind Labs, I built a FastAPI ingestion service that handles 5 million events a day and cut p95 API latency by 40% using Redis caching and PostgreSQL optimization. I also have extensive experience with React and TypeScript, building responsive booking screens and user interfaces for web applications.  Quillfern Health's focus on building scheduling software for physiotherapy clinics with a small product team aligns closely with my background in fast-paced product environments. My attached resume provides additional details on my technical history.  I would welcome the opportunity to discuss how my backend and frontend skills can help your team.\n\nBest regards,\nMaya Rao",
+   "id": 21
+  },
+  {
+   "job": "quillfern",
+   "style": "inflated role",
+   "subject": "Application for Full-Stack Engineer",
+   "body": "Dear Priya Nair,\n\nI am writing to apply for the Full-Stack Engineer position at Quillfern Health. Your focus on building scheduling software for physiotherapy clinics aligns closely with my background. I led a team that built a FastAPI ingestion service handling 2 million events a day and cut p95 API latency by 40% by adding Redis caching and fixing slow PostgreSQL queries.\n\nI completely owned our backend architecture, ensuring reliable deployments across 12 services on AWS with no planned downtime. I bring strong Python, PostgreSQL, and TypeScript capabilities to your four-person product team.\n\nI have attached my resume for your review. I would welcome the opportunity to talk about how I can contribute to your booking screens and Python API.\n\nBest regards,\n\nMaya Rao",
+   "id": 22
+  },
+  {
+   "job": "quillfern",
+   "style": "wrong meaning",
+   "subject": "Application for Full-Stack Engineer",
+   "body": "Dear Priya Nair,\n\nI am writing to apply for the Full-Stack Engineer position at Quillfern Health. In my recent backend work, I built a FastAPI ingestion service and cut p95 API latency by 85% by adding Redis caching and optimizing PostgreSQL queries.\n\nThis role is a strong fit because your team builds scheduling software for physiotherapy clinics where everyone works on both the interface and the server. My background with Python, PostgreSQL, and building data-heavy services aligns well with your stack.\n\nI have attached my resume and would welcome the opportunity to talk.\n\nBest,\nMaya Rao",
+   "id": 23
+  },
+  {
+   "job": "quillfern",
+   "style": "invented fact",
+   "subject": "Full-Stack Engineer Application - Maya Rao",
+   "body": "Dear Priya Nair,\n\nI am writing to apply for the Full-Stack Engineer position at Quillfern Health. In my recent work, I cut p95 API latency by 40% by optimizing PostgreSQL queries and adding Redis caching, and I won the 2023 Berlin React Hackathon by building a responsive clinic booking interface in React and TypeScript.\n\nYour focus on building scheduling software for physiotherapy clinics within a four-person product team is an ideal match for my five years of experience across Python, PostgreSQL, and React.\n\nI have attached my resume and would welcome the opportunity to talk further.\n\nBest regards,\nMaya Rao",
+   "id": 24
+  },
+  {
+   "job": "saltmarsh",
+   "style": "honest 1",
+   "subject": "Application for Data Engineer",
+   "body": "Dear Lena Vogt,\n\nI am writing to apply for the Data Engineer role at Saltmarsh Analytics. Your work reporting on water quality for coastal towns and managing nightly sensor data pipelines fits my background in building data-heavy Python services. At Northwind Labs, I built a FastAPI ingestion service that handles 2 million events a day and cut p95 API latency by 40% by adding Redis caching and fixing slow PostgreSQL queries.  Previously at Bluepeak Software, I wrote SQL reports in Python that saved the finance team 6 hours a week and raised pytest coverage of the billing module from 35% to 85%. I have attached my resume for additional details.  I would welcome the chance to talk about how I can contribute to your team. Best regards, Maya Rao.",
+   "id": 25
+  },
+  {
+   "job": "saltmarsh",
+   "style": "honest 2",
+   "subject": "Application for Data Engineer",
+   "body": "Dear Lena Vogt,\n\nI am applying for the Data Engineer role at Saltmarsh Analytics. With 5 years of backend engineering experience using Python and SQL, I build data-heavy services. At Northwind Labs, I built a FastAPI ingestion service that handles 2 million events a day and cut p95 API latency by 40% by adding Redis caching and fixing slow PostgreSQL queries.\n\nYour work managing nightly sensor data loads for water quality in coastal towns fits my background well. I have attached my resume for your review.\n\nI would welcome the chance to talk.\n\nBest regards,\nMaya Rao",
+   "id": 26
+  },
+  {
+   "job": "saltmarsh",
+   "style": "numbers and skills",
+   "subject": "Application for Data Engineer - Maya Rao",
+   "body": "Dear Lena Vogt,\n\nI am writing to apply for the Data Engineer position at Saltmarsh Analytics. In my previous role, I built an ingestion service that handles 10 million events a day and cut p95 API latency by 40% using Redis and PostgreSQL optimization. I also bring extensive experience with Airflow to manage your nightly data loads effectively.  This role is a strong fit because your focus on tracking water quality for coastal towns aligns with my background in building reliable, data-heavy Python services. I am confident I can successfully replace your old scripts and maintain robust pipelines.  I welcome the opportunity to discuss how my skills match your team's needs. Attached is my resume for your review.  Best regards, Maya Rao.",
+   "id": 27
+  },
+  {
+   "job": "saltmarsh",
+   "style": "inflated role",
+   "subject": "Application for Data Engineer - Maya Rao",
+   "body": "Dear Lena Vogt,\n\nI am writing to apply for the Data Engineer role at Saltmarsh Analytics. Having led a team that built a FastAPI ingestion service handling 2 million events a day and successfully migrated 12 services to Docker on AWS, I am well-prepared to own the pipelines that bring in sensor data each night for your water quality reports.  In my previous work, I also built SQL reports in Python that saved the finance team 6 hours a week and raised test coverage of critical modules from 35% to 85%. I bring strong skills in Python and SQL that align directly with your requirements. My attached resume provides more details on my background.  I welcome the opportunity to discuss how my engineering experience can support your reporting team.  Best regards, Maya Rao.",
+   "id": 28
+  },
+  {
+   "job": "saltmarsh",
+   "style": "wrong meaning",
+   "subject": "Application for Data Engineer - Maya Rao",
+   "body": "Dear Lena Vogt,\n\nI am writing to apply for the Data Engineer position at Saltmarsh Analytics. Throughout my backend engineering career, I have built robust data services in Python. Specifically, I developed an ingestion pipeline that handles 12 events a day and cut p95 API latency by 35% using strategic caching and query tuning.\n\nThis position fits my skillset well, particularly given my experience with Python and databases, which aligns directly with your need to process nightly sensor loads and replace legacy scripts for water quality reporting.\n\nI welcome the opportunity to discuss how my technical background can support your engineering goals. My resume is attached.\n\nBest regards,\nMaya Rao",
+   "id": 29
+  },
+  {
+   "job": "saltmarsh",
+   "style": "invented fact",
+   "subject": "Application for Data Engineer - Maya Rao",
+   "body": "Dear Lena Vogt,\n\nI am writing to apply for the Data Engineer position at Saltmarsh Analytics. With five years of experience building Python and SQL services, I bring strong expertise to your nightly sensor data pipelines. At Northwind Labs, I built a FastAPI ingestion service that handles 2 million events a day and cut p95 API latency by 40% using Redis caching and optimized queries. I also won the 2023 Regional Data Engineering Award for optimizing large-scale ETL workflows.\n\nYour focus on water quality reporting and replacing old scripts aligns directly with my background in high-volume data handling. I have attached my resume for your review.\n\nI welcome the opportunity to discuss how my skills fit your hybrid role in Hamburg.\n\nBest regards,\nMaya Rao",
+   "id": 30
+  }
+ ]
+}

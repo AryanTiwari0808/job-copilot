@@ -21,6 +21,7 @@ from job_copilot.profile import example_text
 from job_copilot.service import Copilot, verdict
 
 HERE = Path(__file__).parent
+LIVE_URL = ""  # where live/ is hosted; the "Run it live" button stays hidden while this is empty
 TODAY = datetime(2026, 12, 10, 12, tzinfo=UTC)
 # (December day, hour, posting, action, note), in the order it happens.
 STEPS = [
@@ -88,6 +89,7 @@ def run(home: Path) -> dict:
         data["events"] = [e.model_dump(mode="json") for e in pilot.store.events(job.id)]
         jobs.append(data)
     return {
+        "live": LIVE_URL,
         "as_of": TODAY.date().isoformat(),
         "jobs": jobs,
         "today": today.model_dump(mode="json"),

@@ -3,7 +3,11 @@
 One tight loop for job applications: add a job, score the fit, build an application kit, save the
 email as a Gmail draft, and track it. **Nothing is ever sent for you.** You press Send in Gmail.
 
-**Live demo:** https://huggingface.co/spaces/AryanTiwari0808/job-copilot-demo
+**Demo:** https://aryantiwari0808-job-copilot-demo.static.hf.space (a recorded run)
+
+**How well does the fact checker work?** On 30 new AI-written emails it caught 20 of 34 false claims.
+It is good at made-up numbers and skills, and misses inflated roles. See the
+[project report](docs/project-report.md).
 
 ```
 copilot add <link>  →  copilot score 1  →  copilot kit 1  →  copilot draft 1  →  copilot today
@@ -134,3 +138,20 @@ See [PLAN.md](PLAN.md) for the milestones and what is out of scope.
 
 `demo/index.html` is a self-contained page with a made-up person and made-up jobs. Open it in any
 browser. `python demo/build.py` rebuilds it by running the real app with the offline demo rules.
+
+## Live version
+
+`live/` is a small public page that runs the real app with Gemini, with a daily limit.
+
+```bash
+uvicorn live.app:app      # then open http://localhost:8000
+```
+
+To host it on [Render](https://render.com)'s free plan, create a Blueprint from this repository; it
+reads `render.yaml` and asks for `GEMINI_API_KEY`. Use a key from a Google project without billing, so
+that a visitor can never cost you money. Then put the address in `LIVE_URL` in `demo/build.py`.
+
+## Checker test
+
+`evaluation/` holds 30 emails written by Gemini, the false claims marked in them, and the script that
+scores the checker: `python evaluation/score_checker.py`.

@@ -5,7 +5,7 @@ Written 28 December 2026.
 ## Where things stand
 
 - The app is built: add a job, score it, build a kit, check the facts, save a Gmail draft, track it.
-  All 122 tests passed on Linux. On Windows 121 pass: `test_token_file_is_private` checks Unix file
+  On Windows 130 of 131 tests pass: `test_token_file_is_private` checks Unix file
   permissions, which Windows does not have.
 - The public demo is live: https://huggingface.co/spaces/AryanTiwari0808/job-copilot-demo
 - `main` holds everything: the app, the demo and this file.
@@ -45,21 +45,24 @@ different layout (`src/copilot`) and is not included.
 
 Pushing to GitHub does not update the Space. Uploading in the browser needs no token.
 
+## The live version
+
+`live/` runs the real app with Gemini behind one button. It is tested on one PC and **not hosted yet**.
+
+1. In [Google AI Studio](https://aistudio.google.com/apikey), create a key in a new project without
+   billing.
+2. Sign in to [Render](https://render.com) with GitHub, choose **New > Blueprint**, pick this
+   repository, and paste the key when asked.
+3. When it is up, put its address in `LIVE_URL` in `demo/build.py`, run `python demo/build.py`, and
+   upload `demo/index.html` to the Space.
+
 ## To do
 
-- [ ] Put the demo on the resume: https://aryantiwari0808-job-copilot-demo.static.hf.space (full page,
-      no Hugging Face header).
-- [ ] Delete the Hugging Face token at https://huggingface.co/settings/tokens. The demo stays up.
-      Also remove the saved copy from the Claude Code "Default" environment's settings.
-- [ ] Decide whether to make this repository public. First check the full git history, on every
-      branch, for private details.
-
-## Before an interview
-
-- Say that the demo is a recorded run with offline rules, not a live AI model.
-- The fact checker compares words and numbers, not meaning. In the demo, changing "p95 API latency"
-  to "AWS costs" is false but passes, to show this limit.
-- Resume bullets, with the evidence for each number, are in
-  [docs/project-report.md](docs/project-report.md). Measure again before quoting a number.
+- [ ] Host the live version (above).
+- [ ] Decide whether to make this repository public. On 28 December every commit on every branch was
+      searched: no keys and no contact details from the private profile. Commits do show the author's
+      email address, and older versions of `docs/project-report.md` hold interview notes.
+- [ ] Improve the checker, then test it on new emails: see "What to improve next" in
+      [docs/project-report.md](docs/project-report.md).
 
 Setup, commands and settings are in [README.md](README.md). Milestones are in [PLAN.md](PLAN.md).

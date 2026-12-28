@@ -35,6 +35,7 @@ def clean_env(monkeypatch, tmp_path):
         monkeypatch.delenv(name, raising=False)
     monkeypatch.setenv("COPILOT_HOME", str(tmp_path))
     monkeypatch.setenv("COPILOT_BRAIN", "demo")
+    monkeypatch.setattr("job_copilot.brain.RETRY_PAUSE", 0)
 
 
 @pytest.fixture

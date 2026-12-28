@@ -1,0 +1,18 @@
+# The live demo on Render's free plan. Render reads this file when you create a Blueprint.
+services:
+  - type: web
+    name: job-copilot-live
+    runtime: python
+    plan: free
+    buildCommand: pip install .
+    startCommand: uvicorn live.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /left
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.9
+      - key: COPILOT_MODEL
+        value: gemini-3.5-flash-lite
+      - key: LIVE_RUNS_A_DAY
+        value: "40"
+      - key: GEMINI_API_KEY
+        sync: false # Render asks for it; it is never stored in this file
