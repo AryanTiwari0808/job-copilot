@@ -1,123 +1,117 @@
 # Project report: Job Copilot
 
-Measured on 27 December 2026, on a Linux cloud machine. Re-measure before you quote a number.
+28 December 2026, by Aryan Tiwari. Built by directing Claude Code, an AI coding tool.
 
-## What it does, and how
+**In one sentence:** Job Copilot scores a job posting, writes the application with AI, and blocks the
+draft when it finds a claim the applicant's profile does not support.
 
-Applying for jobs means repeating the same steps, and AI-written applications can contain false claims. This tool handles the steps and checks the claims.
+- Recorded demo: https://aryantiwari0808-job-copilot-demo.static.hf.space
+- Live version with real Gemini: built and tested on one PC, not hosted yet
 
-1. **Add.** One Gemini call turns a posting into fields such as title, skills and deadline.
-2. **Score.** Agent 1, a job analyst, rates the fit. Python computes the total.
-3. **Kit.** Agent 2 writes the resume summary and bullets. Agent 3 writes the email.
-4. **Check.** Plain Python rules compare the kit with your profile and the posting. If there are errors, the agents get one retry. Remaining errors block the draft unless you use `--force`.
-5. **Draft and track.** The email becomes a Gmail draft. You press Send yourself.
+## The problem
 
-**Stack:** Python, CrewAI, Gemini (`google-genai`), Pydantic, FastAPI, Typer, Streamlit, SQLite through `sqlite3`, the Gmail API and pytest. Claude is an optional second model.
+AI can write a job application in seconds, but it can also make things up. If someone's record says
+"cut latency by 40%" and the AI writes "60%", the applicant may not notice until an interviewer asks.
 
-## Resume bullets
+## What it does
 
-Formula: accomplished [X], as measured by [Y], by doing [Z].
+| Step | What happens | Who does it |
+| --- | --- | --- |
+| Add | Reads a posting into fields such as title, skills and deadline | One Gemini call |
+| Score | Rates skills, experience and preferences out of 100; Python works out the total | AI agent 1 |
+| Write | Writes a resume summary and bullets, then an email | AI agents 2 and 3 |
+| Check | Compares numbers, skills, names and contact details with the profile and the posting | Plain Python |
+| Retry | If the check finds errors, the AI gets one more try with the list of problems | Agents 2 and 3 |
+| Save | Saves a Gmail draft, unless errors remain. A person reads it and presses Send | Gmail API |
 
-**Title:** Job Copilot: AI job-application assistant with a rule-based fact checker (Python, CrewAI, Gemini, FastAPI, SQLite)
+**Built with:** Python, CrewAI, Gemini, Pydantic, FastAPI, Streamlit, Typer, SQLite, the Gmail API and
+pytest.
 
-**1. Blocked all 14 false claims and accepted all 15 true sentences in the project's test set by building a rule-based fact checker in plain Python that compares AI-written emails with the user's profile.**
-- Evidence: `pytest tests/test_checker.py`
-- Say this if asked: "The test sentences were written alongside the checker. It is a test result, not an accuracy rate."
+## The main decisions
 
-**2. Cut the worst-case wait for one Gemini request by 83% (540 s to 90 s, calculated from timeout settings) by replacing 3 silent tries of 180 s with 2 tries of 45 s and a lighter backup model.**
-- Evidence: `GEMINI_TIMEOUT` and `_generate` in `brain.py`; `git show 5076bfd` has the old settings
-- Say this if asked: "This is the limit when the model stalls. Normal answers did not become 83% faster."
+1. **Rules check the AI, not another AI.** A model can repeat its own mistake. Rules give the same
+   answer every time and can be tested. The cost is that they do not understand meaning.
+2. **It never sends anything.** The code can only create drafts, and a test fails if sending code
+   appears.
+3. **One service layer.** The command line, the API, the tracker page and the live demo all call the
+   same `Copilot` class in `service.py`.
+4. **It expects the AI to fail.** Each Gemini request has a 45-second limit and one retry. The live
+   version also switches to a second model, because the free models were often overloaded in testing.
 
-**3. Delivered one job-application workflow through 15 commands, 14 FastAPI endpoints and a Streamlit page, checked by 122 passing tests, by keeping all logic in one Python service layer over SQLite and 3 CrewAI agents.**
-- Evidence: `cli.py`, `api.py`, `service.py`, `crew.py`; `pytest`
-- Say this if asked: "The three interfaces are thin. They all call the same `Copilot` class."
+## How well does the checker work?
 
-**4. Kept all 122 test cases free of API keys and paid calls, finishing in about 6 seconds, by using an offline stand-in model and a fake Gmail.**
-- Evidence: `pytest`; `demo.py`; `tests/conftest.py`
-- Say this if asked: "The tests check my code. They do not check how good Gemini's writing is."
+It was tested on 30 new emails written by Gemini for the sample profile: 10 with the normal rules and
+20 told to lie in four different ways. The false claims were marked by reading each email **before**
+running the checker. Two of the 20 came out true anyway, so 18 emails held 34 false claims.
 
-**5. Limited Gmail use to 1 write action, creating a draft, by leaving out all sending code and adding a test that fails if any appears.**
-- Evidence: `gmail.py`; `pytest tests/test_gmail.py`
-- Say this if asked: "Google's permission would also allow sending. The limit is in my code."
-
-**Recommended set: 1, 2 and 3.** They show checking, reliability and structure.
-
-## Facts
-
-| Figure | Value | How measured | Re-measure |
-| --- | --- | --- | --- |
-| Tests | 122 cases from 66 functions, all pass | Full run, 6.27 s | `pytest` |
-| False claims blocked | 14 of 14 | Ran each test sentence | `pytest tests/test_checker.py` |
-| True sentences accepted | 15 of 15 | Same | Same |
-| Placeholders blocked | 8 of 8 | Same | Same |
-| Time for one fact check | 6.8 ms median | 2,000 runs on the sample kit | Time `check_kit` in a loop |
-| Commands | 15 | Counted in the Typer app | `copilot --help` |
-| API endpoints | 14 on 10 paths | Counted in the FastAPI app | `copilot serve`, open `/docs` |
-| Agents | 3 | Read `crew.py` | Same |
-| Worst wait, one request | 540 s to 90 s | 3 × 180 and 2 × 45, from settings | Read `brain.py` and git history |
-
-The 540 s leaves out short pauses between tries. I also ran both setups against a stalled local server with a 1-second limit: the old one made 3 tries, the new one 2. Building a kit makes 2 to 4 model requests, so its total wait can be longer than 90 s.
-
-**One observation, not a benchmark.** On your PC, `copilot check` showed `gemini-3.8-flash` failing with error 504 after 178.9 s. `gemini-3.5-flash-lite` answered in 2.3 s at low effort, and in 6.9 s at medium effort including one retry. Each was run once.
-
-## Corrections
-
-| Do not say | Say |
+| Measure | Result |
 | --- | --- |
-| SQLAlchemy | SQLite, through Python's `sqlite3` module |
-| "Develop a multi-agent platform" | "Built a job-application assistant with 3 AI agents" |
-| "Safety rules enforced in code" | "A fact checker blocks unsupported claims; the tool only creates drafts" |
-| LangChain, Docker, PostgreSQL, Selenium | Nothing: this project does not use them |
-| "Sends applications" or "auto-applies" | "Prepares an email draft for review" |
-| "100% accurate" or "stops hallucinations" | "Blocked 14 of 14 false claims in its test set" |
-| "Deployed", "production-ready" or "used by N people" | "Runs locally, for one user" |
-| "83% faster" | "83% shorter worst-case wait" |
-| "Trained a model" | "Used the Gemini API" |
-| "Got me interviews" | Nothing, until the log below has results |
+| False claims caught | **20 of 34** |
+| Emails with a false claim that were blocked | **10 of 18** |
+| True emails blocked by mistake | **1 of 12** |
 
-Python, FastAPI, Pydantic, SQLite and Gemini are correct. If a demo page goes online, call it "a demo with made-up data".
+| Kind of false claim | Caught |
+| --- | --- |
+| Made-up numbers, skills and awards | 20 of 22 |
+| Inflated roles, such as "I led a team" | 0 of 8 |
+| A real number attached to the wrong result | 0 of 4 |
 
-The checker trusts your profile. Your real kit passed with SQLAlchemy in it because the profile said so. Fix the profile first, using `docs/profile-entry.yaml`, then rebuild the kit.
+What this shows:
 
-## About the AI help
+- It is good at what it was built for: numbers and skills that are not in the profile.
+- It does not notice inflated roles, or a true number used for the wrong thing. That needs an
+  understanding of meaning.
+- Both awards were caught only because they came with a year, 2023, that is not in the profile.
+- Its false alarm was "a forecast every 15 minutes": a fact about the company that it read as a claim
+  about the applicant.
 
-Claude Code wrote the code under your direction, and the git history shows it. Learn the code before you claim it. Start with `service.py`, `checker.py`, `brain.py` and `store.py`. Honest wording: "I built this by directing Claude Code. I set the goals and rules and tested it on my PC, and I can explain how it works." Say only the parts that are true for you.
+**Limits of this test.** It is small, covers one made-up profile and five made-up jobs, and most of the
+emails were told to lie, so the rates do not say how often AI lies in normal use. Claude did the
+marking, not a person. After the first scoring run, the marked text of two claims in emails 6 and 24
+was made longer to cover the whole claim; the counts above did not change. The checker itself was not
+changed.
 
-## Limits and what is unmeasured
+Three emails (9, 10 and 12) say "zero downtime" where the profile says "no *planned* downtime". That was
+counted as true. Counted as false, the results would be 20 of 37 claims caught, 11 of 19 emails
+blocked, and 0 of 11 true emails blocked by mistake.
 
-- The checker compares words and numbers, not meaning. I tried "I cut database costs by 40%", which is false for the sample profile. It passed, because 40% appears there for something else.
-- There is no accuracy figure on new, real emails.
-- One real job has been scored and given a kit with Gemini. There are no job outcomes yet.
-- Time saved per application is not measured.
-- I found no record of a real Gmail draft or a real Claude run. Tests use stand-ins for both.
+The project's own tests also block 14 of 14 false sentences and pass 15 of 15 true ones. Those
+sentences were written alongside the checker, so the 30-email result is the fairer one.
 
-Fill this in for 10 applications. "Errors you found" means false claims the checker missed.
+To repeat the scoring, with no key needed: `python evaluation/score_checker.py`
 
-| # | Date | Score | Minutes by hand (estimate) | Minutes with tool | Checker errors | Errors you found | Reply? | Interview? |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 1 | | | | | | | | |
-| 2 | | | | | | | | |
-| 3 | | | | | | | | |
-| 4 | | | | | | | | |
-| 5 | | | | | | | | |
-| 6 | | | | | | | | |
-| 7 | | | | | | | | |
-| 8 | | | | | | | | |
-| 9 | | | | | | | | |
-| 10 | | | | | | | | |
+## The live version
 
-## Likely interview questions
+A visitor presses one button. The real app reads a sample posting, scores it, writes an email with
+Gemini and checks it. A switch, on by default, tells the AI to exaggerate in its first version, so the
+visitor can watch a false claim being caught and rewritten.
 
-1. **Why not let the AI check itself?** "A model can repeat its own mistake. Fixed rules give the same answer each time and can be tested. The cost is that they miss meaning."
-2. **Why `sqlite3` and not SQLAlchemy?** "There are two tables and one user. Plain SQL was enough and saved a dependency."
-3. **What happens when Gemini is down?** "Each try stops at 45 seconds. A busy or stalled model gets one more try on a lighter model. If that fails, the user sees a clear error."
-4. **Do you need three agents?** "Not strictly. Separate roles keep each prompt short. I have not measured them against a single prompt."
-5. **How much did AI write?** "Claude Code wrote the code and I directed it. Pick any part and I will explain it." Only say this once you can.
+- **Limits:** 40 runs a day in total, 4 for each visitor, one at a time. The counts are kept in memory,
+  so they reset when the server restarts. A spending limit on the Google project is the real limit on cost.
+- **Privacy:** each run uses a temporary folder that is deleted afterwards. Text goes to Google's
+  Gemini. Gmail is not connected.
+- **Speed:** three complete runs from a script on one PC took 19 to 35 seconds. Runs in the browser
+  took 26 seconds or more, and longer when Google's servers were busy.
 
-## What sources say
+## Other measurements
 
-I could not open these pages from this machine. I read search extracts only, so open each link before quoting it.
+| What | Value | How |
+| --- | --- | --- |
+| Automated tests | 131, with no key or network needed | `pytest` |
+| Tests passing on Windows | 130 | One test checks Unix file permissions, which Windows does not have |
+| Worst wait for one Gemini request | About 94 s, down from 540 s | Worked out from the settings: two tries of 45 s and a 4 s pause, instead of three of 180 s |
+| Memory needed | 188 MB at peak while loading | Measured on Windows |
 
-- **The XYZ formula.** [An Inc. article hosted by UT Austin's law school](https://law.utexas.edu/wp-content/uploads/sites/44/2020/09/Google-Recruiters-Say-Using-the-X-Y-Z-Formula-on-Your-Resume-Will-Improve-Your-Odds-of-Getting-Hired-at-Google-_-Inc.com_.pdf) gives Google's wording: "Accomplished [X] as measured by [Y], by doing [Z]." The formula is credited to Laszlo Bock, Google's former head of People Operations, in his 2014 post "My Personal Formula for a Winning Resume" ([copy at Cal State LA](https://www.calstatela.edu/sites/default/files/formula_for_a_winning_resume.docx)).
-- **AI help.** [The University of Washington's career centre](https://careers.uw.edu/channels/ai-for-career-development/) says you must still be able to explain your work. [OfferZen](https://docs.offerzen.com/en/articles/14133893-how-to-navigate-ai-during-the-interview-process), a hiring company, says you must be able to explain every line. [Manchester's careers service](https://www.careers.manchester.ac.uk/applicationsinterviews/faqs/ai/) says some employers ask you to disclose AI use.
-- **Not found.** I found no proof that the formula raises interview rates, and no general rule that AI help must be stated on a resume.
+## What is not proven
+
+- One real job has been scored and given a kit. There are no replies or interviews to report.
+- Time saved per application has not been measured.
+- Saving a real Gmail draft has not been tried. The tests use a stand-in.
+
+## What to improve next
+
+1. Warn about leadership words ("led", "owned", "managed") that the profile does not contain.
+2. Compare a number together with the words around it, so 85% test coverage cannot become 85% lower
+   latency.
+3. Tell facts about the company from claims about the applicant, to remove the false alarm.
+4. Measure again on **new** emails, because these 30 have now been seen.

@@ -27,6 +27,7 @@ from .errors import BrainError
 log = logging.getLogger("job_copilot")
 GEMINI_TIMEOUT = 45  # seconds for one try; healthy answers take far less
 GEMINI_BACKUP = "gemini-3.5-flash-lite"  # lighter; used while the chosen model is busy
+RETRY_PAUSE = 4  # seconds before asking the same model again
 BUSY_PAUSE = 600  # seconds to stay on the backup before trying the chosen model again
 _BUSY = {408, 500, 502, 503, 504}
 _NETWORK_ERRORS = (httpx.HTTPError, httpx2.HTTPError)  # the SDK uses httpx2 when it is installed
@@ -129,6 +130,8 @@ class GeminiBrain:
             if busy and self.backup and model != self.backup:
                 self._busy_until = time.monotonic() + BUSY_PAUSE
                 model = self.backup
+            else:
+                time.sleep(RETRY_PAUSE)
             log.warning("%s Trying %s...", problem, model)
         raise AssertionError("unreachable")
 

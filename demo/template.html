@@ -45,6 +45,7 @@ section{padding-top:clamp(88px,12vw,150px)}
 
 /* The email and its lock */
 #try{padding-top:clamp(12px,2.4vw,32px);display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:0 clamp(28px,4.5vw,64px);grid-template-rows:auto 1fr}
+#live a{font-weight:600}
 #intro{grid-column:2}#intro p{margin-top:16px}
 #letter{grid-column:1;grid-row:1/3;align-self:start;background:var(--sheet);border-radius:28px;box-shadow:var(--lift);padding:clamp(20px,2.6vw,34px)}
 #letter dl{display:grid;grid-template-columns:auto 1fr;gap:2px 14px;padding-bottom:16px;margin-bottom:18px;border-bottom:1px solid var(--line);font-size:15px}
@@ -134,7 +135,7 @@ footer{padding:72px 0 48px}
 <main class="wrap">
 <section id="try">
   <div id="intro"><h1>Try to lie in this email.</h1>
-    <p>Job Copilot drafted it for Maya. Tap a marked fact to change it. Each false claim the checker catches drops a bolt, and the draft can’t be saved.</p></div>
+    <p>Job Copilot drafted it for Maya. Tap a marked fact to change it. Each false claim the checker catches drops a bolt, and the draft can’t be saved.</p><p id="live" hidden><a target="_blank" rel="noopener">Run it live with a real AI</a> <span class="small soft">(can take a minute to wake up)</span></p></div>
   <div id="letter"><dl><dt>To</dt><dd id="to"></dd><dt>Subject</dt><dd id="subject"></dd></dl><div id="body"></div></div>
   <div id="dock">
     <div id="said" role="status"></div>
@@ -160,7 +161,7 @@ footer{padding:72px 0 48px}
   <div class="two">
     <div><h3>Real</h3><p>The scores, emails and checker messages came from running the app’s own Python code. For the email above, the checker ran on all <span id="versions"></span> versions you can make.</p>
       <h3>Not real</h3><p>Maya, the companies and the jobs are made up. This run used the app’s offline demo rules in place of Gemini, and a stand-in for Gmail. This page sends nothing anywhere.</p></div>
-    <div><h3>What the checker can’t do</h3><p>It compares words and numbers, not meaning. Change “p95 API latency” to “AWS costs” and it passes, though it’s false. That’s why the app only saves a draft: a person reads it and presses Send.</p>
+    <div><h3>What the checker can’t do</h3><p>It compares words and numbers, not meaning. Change “p95 API latency” to “AWS costs” and it passes, though it’s false. In a test on 30 new AI-written emails it caught 20 of 34 false claims. That’s why the app only saves a draft: a person reads it and presses Send.</p>
       <h3>Built with</h3><p>Python, CrewAI, Gemini, FastAPI, Streamlit, SQLite and the Gmail API.</p></div>
   </div>
 </section>
@@ -206,6 +207,7 @@ const drag=(el,{start,move,end})=>{
 const E=D.email,picks=E.facts.map(()=>0),orrin=D.jobs.find(j=>j.kit&&j.kit.kit.subject==E.subject);
 $('to').textContent=`${orrin.fields.contact_name}, ${orrin.fields.company}`;
 $('subject').textContent=E.subject;
+if(D.live){$('live').hidden=false;$('live').firstChild.href=D.live}
 $('versions').textContent=Object.keys(E.results).length;
 
 const chips=E.facts.map((f,n)=>{

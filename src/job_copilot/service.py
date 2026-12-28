@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
 from datetime import date, datetime, timedelta
 from email.message import EmailMessage
 from functools import cached_property
@@ -13,7 +13,7 @@ from .checker import check_kit
 from .config import Settings, load_settings
 from .errors import Conflict, CopilotError
 from .gmail import DraftBox, GmailDraftBox, build_message
-from .models import CheckedKit, Issue, Job, JobFields, Kit, Status, Today, TodoItem, Week
+from .models import CheckedKit, Job, JobFields, Kit, Status, Today, TodoItem, Week
 from .profile import Profile, load_profile
 from .store import Store
 
@@ -126,22 +126,25 @@ class Copilot:
 
     def make_kit(self, job_id: int) -> CheckedKit:
         """Write a kit, check it, and let the crew correct itself once if the check fails."""
+        first, *second = self.kit_versions(job_id)
+        best = second[0] if second and len(second[0].errors) <= len(first.errors) else first
+        self.store.save_kit(job_id, best.kit)
+        return best
+
+    def kit_versions(self, job_id: int) -> Iterator[CheckedKit]:
+        """The first version, then a corrected one if the first has errors. Stores nothing."""
         from .crew import write_kit
 
         job, profile = self.store.get(job_id), self.profile
         if not profile.evidence():
             raise CopilotError("Your profile has no experience or projects to build a kit from.")
         kit = write_kit(self.brain, job, profile, [])
-        issues = check_kit(kit, job, profile)
-        errors = _errors(issues)
-        if errors:
-            problems = [f"{i.where}: {i.message}" for i in errors]
-            second = write_kit(self.brain, job, profile, problems)
-            second_issues = check_kit(second, job, profile)
-            if len(_errors(second_issues)) <= len(errors):
-                kit, issues = second, second_issues
-        self.store.save_kit(job_id, kit)
-        return CheckedKit(kit=kit, issues=issues)
+        checked = CheckedKit(kit=kit, issues=check_kit(kit, job, profile))
+        yield checked
+        if checked.errors:
+            problems = [f"{i.where}: {i.message}" for i in checked.errors]
+            kit = write_kit(self.brain, job, profile, problems)
+            yield CheckedKit(kit=kit, issues=check_kit(kit, job, profile))
 
     def get_kit(self, job_id: int) -> CheckedKit:
         """The stored kit, checked against the profile as it is now."""
@@ -210,10 +213,6 @@ class Copilot:
                 ranked.append((rank, -(job.score or 0), item))
         ranked.sort(key=lambda r: (r[0], r[1], r[2].job_id))
         return Today(items=[item for _, _, item in ranked], week=self.week(now))
-
-
-def _errors(issues: list[Issue]) -> list[Issue]:
-    return [i for i in issues if i.level == "error"]
 
 
 def _next_step(job: Job, now: datetime) -> tuple[int, str, str] | None:
