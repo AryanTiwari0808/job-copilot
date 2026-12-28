@@ -83,8 +83,8 @@ To repeat the scoring, with no key needed: `python evaluation/score_checker.py`
 ## The live version
 
 A visitor presses one button. The real app reads a sample posting, scores it, writes an email with
-Gemini and checks it. A switch, on by default, tells the AI to exaggerate in its first version, so the
-visitor can watch a false claim being caught and rewritten.
+Gemini and checks it. An optional switch, "Test the checker", tells the AI to lie in its first version,
+so the visitor can watch a false claim being caught and rewritten.
 
 Visitors can also use their own details. A job link fills in the posting, and a PDF resume fills in the
 profile. The AI copies facts out of the resume, and anything that is not word for word in the file is

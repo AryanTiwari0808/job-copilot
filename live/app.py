@@ -70,7 +70,7 @@ class Ask(BaseModel):
     years: int = Field(ge=0, le=60)
     skills: str = Field(min_length=1, max_length=1500)
     did: str = Field(min_length=1, max_length=4000)
-    exaggerate: bool = True
+    exaggerate: bool = False
 
     def profile(self) -> Profile:
         role = Role(
