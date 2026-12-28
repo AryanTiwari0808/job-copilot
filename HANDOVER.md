@@ -57,7 +57,6 @@ needed no card. Pushing to GitHub does not update it; the commands are in [READM
 
 ## To do
 
-- [ ] Upload the new `demo/index.html`, which links to the live version, to the Space.
 - [ ] Put the demo on the resume: https://aryantiwari0808-job-copilot-demo.static.hf.space
 - [ ] Delete the Hugging Face token made for the cloud session, at
       https://huggingface.co/settings/tokens, and its saved copy in the Claude Code "Default"
