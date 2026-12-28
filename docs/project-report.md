@@ -87,9 +87,11 @@ Gemini and checks it. A switch, on by default, tells the AI to exaggerate in its
 visitor can watch a false claim being caught and rewritten.
 
 - **Limits:** 40 runs a day in total, 4 for each visitor, one at a time. The counts are kept in memory,
-  so they reset when the server restarts. A spending limit on the Google project is the real limit on cost.
+  so they reset when the server restarts. A Gemini key without billing is the real limit on cost.
 - **Privacy:** each run uses a temporary folder that is deleted afterwards. Text goes to Google's
-  Gemini. Gmail is not connected.
+  Gemini, which may use it to improve its products. Gmail is not connected.
+- **Countries:** Google does not allow free keys for visitors in the EEA, Switzerland or the UK. They see
+  a link to the recorded demo instead, and so does anyone whose country is unknown.
 - **Speed:** three complete runs from a script on one PC took 19 to 35 seconds. Runs in the browser
   took 26 seconds or more, and longer when Google's servers were busy.
 
@@ -97,8 +99,8 @@ visitor can watch a false claim being caught and rewritten.
 
 | What | Value | How |
 | --- | --- | --- |
-| Automated tests | 131, with no key or network needed | `pytest` |
-| Tests passing on Windows | 130 | One test checks Unix file permissions, which Windows does not have |
+| Automated tests | 138, with no key or network needed | `pytest` |
+| Tests passing on Windows | 137 | One test checks Unix file permissions, which Windows does not have |
 | Worst wait for one Gemini request | About 94 s, down from 540 s | Worked out from the settings: two tries of 45 s and a 4 s pause, instead of three of 180 s |
 | Memory needed | 188 MB at peak while loading | Measured on Windows |
 

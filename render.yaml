@@ -14,5 +14,7 @@ services:
         value: gemini-3.5-flash-lite
       - key: LIVE_RUNS_A_DAY
         value: "40"
+      - key: LIVE_CHECK_COUNTRY # keep this on while the Gemini key has no billing
+        value: "1"
       - key: GEMINI_API_KEY
         sync: false # Render asks for it; it is never stored in this file

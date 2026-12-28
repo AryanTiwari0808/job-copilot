@@ -5,7 +5,7 @@ Written 28 December 2026.
 ## Where things stand
 
 - The app is built: add a job, score it, build a kit, check the facts, save a Gmail draft, track it.
-  On Windows 130 of 131 tests pass: `test_token_file_is_private` checks Unix file
+  On Windows 137 of 138 tests pass: `test_token_file_is_private` checks Unix file
   permissions, which Windows does not have.
 - The public demo is live: https://huggingface.co/spaces/AryanTiwari0808/job-copilot-demo
 - `main` holds everything: the app, the demo and this file.
@@ -49,12 +49,14 @@ Pushing to GitHub does not update the Space. Uploading in the browser needs no t
 
 `live/` runs the real app with Gemini behind one button. It is tested on one PC and **not hosted yet**.
 
-1. In [Google AI Studio](https://aistudio.google.com/apikey), create a key in a new project. Turn on
-   billing and set a low spending limit. [Google's terms](https://ai.google.dev/gemini-api/terms)
-   require a paid key when people in the EEA, Switzerland or the UK can use the app.
+1. In [Google AI Studio](https://aistudio.google.com/apikey), create a free key in a new project
+   without billing. The page closes itself to visitors in the EEA, Switzerland and the UK, where
+   [Google's terms](https://ai.google.dev/gemini-api/terms) require a paid key.
 2. Sign in to [Render](https://render.com) with GitHub, choose **New > Blueprint**, pick this
    repository, and paste the key when asked.
-3. When it is up, put its address in `LIVE_URL` in `demo/build.py`, run `python demo/build.py`, and
+3. Open it. If it says the live AI isn't open in a country where it should be, Render is not sending
+   the `cf-ipcountry` header.
+4. Put its address in `LIVE_URL` in `demo/build.py`, run `python demo/build.py`, and
    upload `demo/index.html` to the Space.
 
 ## To do
