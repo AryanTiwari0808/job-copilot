@@ -3,6 +3,8 @@
 One tight loop for job applications: add a job, score the fit, build an application kit, save the
 email as a Gmail draft, and track it. **Nothing is ever sent for you.** You press Send in Gmail.
 
+**Live demo:** https://huggingface.co/spaces/AryanTiwari0808/job-copilot-demo
+
 ```
 copilot add <link>  →  copilot score 1  →  copilot kit 1  →  copilot draft 1  →  copilot today
 ```
