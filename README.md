@@ -105,8 +105,11 @@ Set these in `.env` or the environment.
 | `COPILOT_BRAIN` | `gemini` (default), `claude`, or `demo` for the offline rules |
 | `COPILOT_HOME` | Folder for your private files (default: the current one) |
 
-When the chosen Gemini model is busy, the app says so and uses `gemini-3.5-flash-lite` for the next
-10 minutes.
+Each Gemini try stops after 30 seconds without an answer. If the chosen model fails twice in a row,
+the app tries two others, once each: the first two of `gemini-3.5-flash-lite`,
+`gemini-3.1-flash-lite` and `gemini-3.8-flash` that are not your chosen model. If one works, the
+page and the API stay on those for 10 minutes. If all fail, you get a clear message, and the page
+shows a **Try again** button.
 
 ## Development
 

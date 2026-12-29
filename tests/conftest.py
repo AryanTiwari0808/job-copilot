@@ -33,6 +33,7 @@ def clean_env(monkeypatch, tmp_path):
         "GOOGLE_API_KEY",
     ):
         monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr("job_copilot.brain._resting", {})
     monkeypatch.setenv("COPILOT_HOME", str(tmp_path))
     monkeypatch.setenv("COPILOT_BRAIN", "demo")
 

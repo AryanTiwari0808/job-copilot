@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from job_copilot.errors import CopilotError
+from job_copilot.errors import BrainError, CopilotError
 from job_copilot.models import Bullet, CheckedKit, Job, Kit, Status
 from job_copilot.service import Copilot, verdict
 
@@ -23,12 +23,19 @@ def md(text: str) -> str:
 
 
 def act(message: str, action, *args) -> None:
-    """Run an action, then reload the page so every number on it is current."""
+    """Run an action, then reload the page so every number on it is current.
+
+    If the AI fails, a button repeats the same action. Streamlit runs its callback first on the
+    next load, and `main` then finds the action to repeat. A form cannot hold that button.
+    """
     try:
         with st.spinner("Working..."):
             action(*args)
     except CopilotError as err:
         st.error(md(str(err)))
+        if isinstance(err, BrainError):
+            again = {"again": (message, action, *args)}
+            st.button("Try again", on_click=st.session_state.update, args=(again,), type="primary")
         return
     st.session_state["done"] = message
     st.rerun()
@@ -38,8 +45,9 @@ def add_form(pilot: Copilot, first: bool) -> None:
     with st.expander("Add a job", first).form("add", clear_on_submit=True, border=False):
         url = st.text_input("Link to the posting")
         text = st.text_area("Or paste its text, for pages behind a login", height=140)
-        if st.form_submit_button("Add job", type="primary"):
-            act("Job added.", pilot.add, url.strip() or None, text.strip() or None)
+        submitted = st.form_submit_button("Add job", type="primary")
+    if submitted:
+        act("Job added.", pilot.add, url.strip() or None, text.strip() or None)
 
 
 def today_section(pilot: Copilot) -> None:
@@ -165,6 +173,8 @@ def main() -> None:
         st.caption("Demo brain: scores and kits come from keyword rules, not from an AI model.")
     if done := st.session_state.pop("done", None):
         st.toast(done)
+    if again := st.session_state.pop("again", None):
+        act(*again)
     jobs = pilot.jobs("score")
     add_form(pilot, not jobs)
     if not jobs:

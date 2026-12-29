@@ -24,15 +24,15 @@ Formula: accomplished [X], as measured by [Y], by doing [Z].
 - Evidence: `pytest tests/test_checker.py`
 - Say this if asked: "The test sentences were written alongside the checker. It is a test result, not an accuracy rate."
 
-**2. Cut the worst-case wait for one Gemini request by 83% (540 s to 90 s, calculated from timeout settings) by replacing 3 silent tries of 180 s with 2 tries of 45 s and a lighter backup model.**
+**2. Cut the worst-case wait for one Gemini request by 78% (540 s to 120 s, calculated from timeout settings) by replacing 3 silent tries of 180 s with 4 tries of 30 s across 3 models.**
 - Evidence: `GEMINI_TIMEOUT` and `_generate` in `brain.py`; `git show 5076bfd` has the old settings
-- Say this if asked: "This is the limit when the model stalls. Normal answers did not become 83% faster."
+- Say this if asked: "This is the limit when the model stalls. Normal answers did not become 78% faster."
 
-**3. Delivered one job-application workflow through 15 commands, 14 FastAPI endpoints and a Streamlit page, checked by 122 passing tests, by keeping all logic in one Python service layer over SQLite and 3 CrewAI agents.**
+**3. Delivered one job-application workflow through 15 commands, 14 FastAPI endpoints and a Streamlit page, checked by 135 passing tests, by keeping all logic in one Python service layer over SQLite and 3 CrewAI agents.**
 - Evidence: `cli.py`, `api.py`, `service.py`, `crew.py`; `pytest`
 - Say this if asked: "The three interfaces are thin. They all call the same `Copilot` class."
 
-**4. Kept all 122 test cases free of API keys and paid calls, finishing in about 6 seconds, by using an offline stand-in model and a fake Gmail.**
+**4. Kept all 135 test cases free of API keys and paid calls, finishing in under 30 seconds, by using an offline stand-in model and a fake Gmail.**
 - Evidence: `pytest`; `demo.py`; `tests/conftest.py`
 - Say this if asked: "The tests check my code. They do not check how good Gemini's writing is."
 
@@ -46,7 +46,7 @@ Formula: accomplished [X], as measured by [Y], by doing [Z].
 
 | Figure | Value | How measured | Re-measure |
 | --- | --- | --- | --- |
-| Tests | 122 cases from 66 functions, all pass | Full run, 6.27 s | `pytest` |
+| Tests | 135 cases from 68 functions, all pass | Full run | `pytest` |
 | False claims blocked | 14 of 14 | Ran each test sentence | `pytest tests/test_checker.py` |
 | True sentences accepted | 15 of 15 | Same | Same |
 | Placeholders blocked | 8 of 8 | Same | Same |
@@ -54,9 +54,9 @@ Formula: accomplished [X], as measured by [Y], by doing [Z].
 | Commands | 15 | Counted in the Typer app | `copilot --help` |
 | API endpoints | 14 on 10 paths | Counted in the FastAPI app | `copilot serve`, open `/docs` |
 | Agents | 3 | Read `crew.py` | Same |
-| Worst wait, one request | 540 s to 90 s | 3 × 180 and 2 × 45, from settings | Read `brain.py` and git history |
+| Worst wait, one request | 540 s to 120 s | 3 × 180 and 4 × 30, from settings | Read `brain.py` and git history |
 
-The 540 s leaves out short pauses between tries. I also ran both setups against a stalled local server with a 1-second limit: the old one made 3 tries, the new one 2. Building a kit makes 2 to 4 model requests, so its total wait can be longer than 90 s.
+The 540 s leaves out short pauses between tries. I also ran the new setup against a stalled local server with a 2-second limit: it made 4 tries and stopped after 8.0 s. Building a kit makes 2 to 4 model requests, so its total wait can be longer than 120 s.
 
 **One observation, not a benchmark.** On your PC, `copilot check` showed `gemini-3.8-flash` failing with error 504 after 178.9 s. `gemini-3.5-flash-lite` answered in 2.3 s at low effort, and in 6.9 s at medium effort including one retry. Each was run once.
 
@@ -71,7 +71,7 @@ The 540 s leaves out short pauses between tries. I also ran both setups against 
 | "Sends applications" or "auto-applies" | "Prepares an email draft for review" |
 | "100% accurate" or "stops hallucinations" | "Blocked 14 of 14 false claims in its test set" |
 | "Deployed", "production-ready" or "used by N people" | "Runs locally, for one user" |
-| "83% faster" | "83% shorter worst-case wait" |
+| "78% faster" | "78% shorter worst-case wait" |
 | "Trained a model" | "Used the Gemini API" |
 | "Got me interviews" | Nothing, until the log below has results |
 
@@ -110,7 +110,7 @@ Fill this in for 10 applications. "Errors you found" means false claims the chec
 
 1. **Why not let the AI check itself?** "A model can repeat its own mistake. Fixed rules give the same answer each time and can be tested. The cost is that they miss meaning."
 2. **Why `sqlite3` and not SQLAlchemy?** "There are two tables and one user. Plain SQL was enough and saved a dependency."
-3. **What happens when Gemini is down?** "Each try stops at 45 seconds. A busy or stalled model gets one more try on a lighter model. If that fails, the user sees a clear error."
+3. **What happens when Gemini is down?** "Each try stops at 30 seconds. If my chosen model fails twice, the app tries two other models. If all fail, the user sees a clear error and a Try again button."
 4. **Do you need three agents?** "Not strictly. Separate roles keep each prompt short. I have not measured them against a single prompt."
 5. **How much did AI write?** "Claude Code wrote the code and I directed it. Pick any part and I will explain it." Only say this once you can.
 

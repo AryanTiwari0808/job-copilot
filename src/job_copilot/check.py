@@ -10,7 +10,7 @@ from dataclasses import replace
 from pydantic import BaseModel
 
 from . import intake
-from .brain import GEMINI_BACKUP, GeminiBrain, get_brain
+from .brain import GEMINI_FALLBACKS, GeminiBrain, get_brain
 from .config import Settings
 from .demo import DemoBrain
 from .errors import CopilotError
@@ -32,9 +32,10 @@ def run_checks(settings: Settings, url: str | None) -> Iterator[tuple[str, float
     yield _timed("Load CrewAI", _load_crewai)
     for effort in ("low", "medium"):
         yield _timed(f"Ask {settings.model}, {effort} effort", _ask, settings, effort)
-    if settings.brain == "gemini" and settings.model != GEMINI_BACKUP:
-        backup = replace(settings, model=GEMINI_BACKUP)
-        yield _timed(f"Ask {GEMINI_BACKUP} (the backup), low effort", _ask, backup, "low")
+    others = [m for m in GEMINI_FALLBACKS if m != settings.model][:2]
+    for model in others if settings.brain == "gemini" else []:
+        fallback = replace(settings, model=model)
+        yield _timed(f"Ask {model} (a fallback), low effort", _ask, fallback, "low")
 
 
 def _timed(name: str, step: Callable, *args: object) -> tuple[str, float, str | None]:
@@ -60,6 +61,6 @@ def _load_crewai() -> None:
 def _ask(settings: Settings, effort: str) -> None:
     brain = get_brain(settings)
     if isinstance(brain, GeminiBrain):
-        brain.backup = None  # time this model, not its stand-in
+        brain.fallbacks = []  # time this model, not its stand-ins
     if not isinstance(brain, DemoBrain):
         brain.ask("You are a connection test.", "Reply with the word ready.", _Reply, effort)

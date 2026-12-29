@@ -25,9 +25,11 @@ from .config import Settings
 from .errors import BrainError
 
 log = logging.getLogger("job_copilot")
-GEMINI_TIMEOUT = 45  # seconds for one try; healthy answers take far less
-GEMINI_BACKUP = "gemini-3.5-flash-lite"  # lighter; used while the chosen model is busy
-BUSY_PAUSE = 600  # seconds to stay on the backup before trying the chosen model again
+GEMINI_TIMEOUT = 30  # seconds for one try; healthy answers take far less
+# When the chosen model fails twice in a row, the first two of these that differ from it are tried.
+GEMINI_FALLBACKS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash")
+BUSY_PAUSE = 600  # seconds to stay on the fallbacks before trying the chosen model again
+_resting: dict[str, float] = {}  # model: when to try it again; shared, as the page makes new Brains
 _BUSY = {408, 500, 502, 503, 504}
 _NETWORK_ERRORS = (httpx.HTTPError, httpx2.HTTPError)  # the SDK uses httpx2 when it is installed
 _TIMEOUTS = (httpx.TimeoutException, httpx2.TimeoutException)
@@ -60,8 +62,7 @@ class GeminiBrain:
 
     def __init__(self, model: str, client: genai.Client | None = None):
         self.model = model
-        self.backup: str | None = GEMINI_BACKUP if model != GEMINI_BACKUP else None
-        self._busy_until = 0.0
+        self.fallbacks = [m for m in GEMINI_FALLBACKS if m != model][:2]
         if client is None:
             key = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
             if not key:
@@ -99,38 +100,46 @@ class GeminiBrain:
     def _generate(
         self, prompt: str, config: genai_types.GenerateContentConfig, effort: Effort
     ) -> genai_types.GenerateContentResponse:
-        """One request. If that fails, a second one, on the backup when the model is busy."""
-        resting = self.backup and time.monotonic() < self._busy_until
-        model = self.backup if resting else self.model
-        for last_try in (False, True):
+        """Try the chosen model twice, then each fallback once. The first answer wins."""
+        queue = [self.model] * 2 + self.fallbacks
+        if self.fallbacks and time.monotonic() < _resting.get(self.model, 0):
+            queue = list(self.fallbacks)
+        tried: list[str] = []
+        while True:
+            model = queue.pop(0)
+            tried.append(model)
             config.thinking_config = None
             if not model.startswith(("gemini-2", "gemini-1")):  # thinking levels came with 3
                 level = genai_types.ThinkingLevel(effort.upper())
                 config.thinking_config = genai_types.ThinkingConfig(thinking_level=level)
-            busy = True
             try:
-                return self.client.models.generate_content(
+                response = self.client.models.generate_content(
                     model=model, contents=prompt, config=config
                 )
+                if self.model in tried and model != self.model:
+                    _resting[self.model] = time.monotonic() + BUSY_PAUSE
+                return response
             except genai_errors.APIError as err:
                 problem, cause = self._explain(err, model), err
-                retry = err.code in _BUSY
+                missing_fallback = err.code == 404 and model != self.model
+                if err.code == 429 or missing_fallback:  # asking this model again cannot help
+                    queue = [m for m in queue if m != model]
+                elif err.code not in _BUSY:
+                    raise BrainError(problem) from err
             except _TIMEOUTS as err:
-                problem = (
-                    f"{model} did not answer within {GEMINI_TIMEOUT} seconds. "
-                    "Run `copilot check` to see what is slow."
-                )
-                cause, retry = err, True
+                problem, cause = f"{model} did not answer within {GEMINI_TIMEOUT} seconds.", err
             except _NETWORK_ERRORS as err:
-                problem, cause, retry = "Could not reach Gemini. Check your connection.", err, True
-                busy = False
-            if not retry or last_try:
-                raise BrainError(problem) from cause
-            if busy and self.backup and model != self.backup:
-                self._busy_until = time.monotonic() + BUSY_PAUSE
-                model = self.backup
-            log.warning("%s Trying %s...", problem, model)
-        raise AssertionError("unreachable")
+                problem, cause = "Could not reach Gemini. Check your connection.", err
+                queue = [m for m in queue if m == model]  # another model is behind the same line
+            except json.JSONDecodeError as err:
+                problem, cause = f"{model} sent a broken answer.", err
+            if not queue:
+                names = ", ".join(dict.fromkeys(tried))
+                raise BrainError(
+                    f"{problem} Gave up after {len(tried)} tries ({names}). "
+                    "Try again in a minute, or run `copilot check` to see what is slow."
+                ) from cause
+            log.warning("%s Trying %s...", problem, queue[0])
 
     def _explain(self, err: genai_errors.APIError, model: str) -> str:
         if err.code in (401, 403) or "api key" in (err.message or "").lower():
@@ -140,7 +149,7 @@ class GeminiBrain:
         if err.code in (503, 504):
             return f"{model} is overloaded on Google's side ({err.code})."
         if err.code == 429:
-            return "Gemini's rate limit was reached. Wait a minute; free keys also have daily caps."
+            return f"{model}'s rate limit was reached; free keys also have daily caps."
         return f"Gemini returned an error ({err.code}): {err.message}"
 
 

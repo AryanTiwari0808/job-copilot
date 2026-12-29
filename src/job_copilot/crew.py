@@ -94,7 +94,7 @@ def _agent(brain: Brain, role: str, goal: str, story: str, effort: Effort = "med
             context_window_size=200_000,
         ),
         allow_delegation=False,
-        max_retry_limit=0,  # the SDK already retries what is worth retrying
+        max_retry_limit=0,  # the Brain already retries what is worth retrying
         verbose=False,
     )
 

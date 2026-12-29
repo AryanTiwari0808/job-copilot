@@ -28,9 +28,9 @@ projects:
       Gemini, and saves the email as a Gmail draft; it never sends mail.
       A rule-based fact checker in plain Python blocked all 14 false claims and accepted all 15
       true sentences in its own test set.
-      Cut the worst-case wait for one Gemini request by 83%, from 540 s to 90 s (worked out from
-      the timeout settings), by replacing 3 silent tries of 180 s with 2 tries of 45 s and a
-      lighter backup model.
+      Cut the worst-case wait for one Gemini request by 78%, from 540 s to 120 s (worked out from
+      the timeout settings), by replacing 3 silent tries of 180 s with 4 tries of 30 s across
+      3 models.
       Offered the same workflow through 15 commands, 14 FastAPI endpoints and a Streamlit page
       over one service layer, with Pydantic models, SQLite storage (Python's sqlite3 module) and
-      122 passing pytest cases.
+      135 passing pytest cases.

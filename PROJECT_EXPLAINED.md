@@ -1,6 +1,6 @@
 # Job Copilot, explained
 
-This is my interview preparation guide. It describes the code as it was at commit `4adcb27`, on 29 December 2026.
+This is my interview preparation guide. It describes the code as it was on 29 December 2026, after the new retry feature was added.
 
 **How to read it**
 
@@ -12,8 +12,8 @@ This is my interview preparation guide. It describes the code as it was at commi
 
 1. The steps do not run by themselves. I run `add`, `score`, `kit` and `draft` one at a time.
 2. A low score does not stop anything. I can still build a kit for a job that scored 5.
-3. The worst wait for one Gemini request is about **90 seconds**, not 94. Nothing in the code gives 94.
-4. The backup model is `gemini-3.5-flash-lite`. If I already set that as my main model, there is **no switch**. The app only tries the same model again.
+3. The worst wait for one Gemini request is about **120 seconds**: 4 tries of 30 seconds. It was about 540.
+4. If my chosen model fails twice in a row, the app tries **two other models**, once each. Then it shows an error and a "Try again" button.
 5. "Helped" turning into "led" passes the checker. So does a real number on the wrong result.
 6. The checker trusts my profile. If the profile is wrong, the kit can be wrong and still pass.
 7. "30 test emails" is not in the code. There are 29 test sentences, placed one at a time into one sample email.
@@ -108,7 +108,7 @@ Adding is 1, scoring is 1, and a kit is 2, or 4 if it needs the second attempt. 
 
 An **agent** here is a role with instructions, run by CrewAI. There are three. None of them can use tools, browse the web or hand work to each other (`allow_delegation=False`, `crew.py:96`).
 
-**Which Gemini model?** All three use the same one. The default is `gemini-3.8-flash` (`config.py:13`). I can change it with `COPILOT_MODEL` in `.env`. If the model is slow or busy, the backup is `gemini-3.5-flash-lite` (`brain.py:29`).
+**Which Gemini model?** All three use the same one. The default is `gemini-3.8-flash` (`config.py:13`). I can change it with `COPILOT_MODEL` in `.env`. If it fails twice in a row, two fallback models are tried (`brain.py:30`).
 
 **Effort** is how much thinking the model is asked to do. The analyst uses low. The two writers use medium.
 
@@ -265,49 +265,57 @@ Claims about me must match my profile. Numbers in sentences about the job may al
 
 ## 5. Retries and failures
 
-A **timeout** is how long the app waits before it gives up. All of this is in `brain.py`.
+A **timeout** is how long the app waits before it gives up. A **fallback** is another model it uses when the first one fails. All of this is in `brain.py`.
 
 | Setting | Value | Line |
 | --- | --- | --- |
-| Timeout for one try | 45 seconds | `brain.py:28` |
-| Backup model | `gemini-3.5-flash-lite` | `brain.py:29` |
-| Time to stay on the backup | 600 seconds (10 minutes) | `brain.py:30` |
-| Most tries for one request | 2 | `brain.py:105` |
-| Hidden retries by Google's library | None (`attempts=1`) | `brain.py:75` |
+| Timeout for one try | 30 seconds | `brain.py:28` |
+| Fallback models | The first two of `gemini-3.5-flash-lite`, `gemini-3.1-flash-lite` and `gemini-3.8-flash` that are not my chosen model | `brain.py:30` |
+| Time to stay on the fallbacks | 600 seconds (10 minutes) | `brain.py:31` |
+| Order of tries | Chosen model twice, then each fallback once | `brain.py:104` |
+| Hidden retries by Google's library | None (`attempts=1`) | `brain.py:76` |
 | Pause between the tries | None | not in the code |
 
-**What happens after the first try fails**
+**Examples**
 
-| Problem | Second try? | On which model? |
-| --- | --- | --- |
-| No answer in 45 seconds | Yes | The backup |
-| Google error 408, 500, 502, 503 or 504 (busy or broken) | Yes | The backup |
-| No connection | Yes | The same model |
-| 429 (too many requests) | No | |
-| 401 or 403 (bad key) | No | |
-| 404 (no such model) | No | |
-| A blocked, cut-off or malformed answer | No | |
+| My chosen model | Order |
+| --- | --- |
+| `gemini-3.8-flash` (the default) | 3.8-flash, 3.8-flash, 3.5-flash-lite, 3.1-flash-lite |
+| `gemini-3.5-flash-lite` | 3.5-flash-lite, 3.5-flash-lite, 3.1-flash-lite, 3.8-flash |
 
-**Worst wait for one request:** 2 tries × 45 seconds = **90 seconds**. The older version (commit `5076bfd`) used 3 tries × 180 seconds = **540 seconds**, plus a few seconds of pauses. That is about 83% less.
+**What happens after a try fails**
 
-A test with a server that never answers, and the limit set to 2 seconds, stopped after 4.0 seconds and 2 tries. So the logic works as described.
+| Problem | What it does |
+| --- | --- |
+| No answer in 30 seconds | Next try in the order |
+| Google error 408, 500, 502, 503 or 504 (busy or broken) | Next try in the order |
+| An answer that is not valid JSON (a standard text format for data) | Next try in the order |
+| 429 (too many requests) | Skips to the next model at once. Limits are counted for each model |
+| No connection | Tries the same model once more, then stops. Other models use the same connection |
+| 401 or 403 (bad key) | Stops at once |
+| 404 (no such model), my chosen model | Stops at once, so I can fix the name |
+| 404, a fallback model | Skips it |
+| A blocked, cut-off or badly shaped answer | Stops at once |
 
-**Four honest details**
+**Worst wait for one request:** 4 tries × 30 seconds = **120 seconds**. The first version (commit `5076bfd`) used 3 tries × 180 seconds = **540 seconds**, plus a few seconds of pauses. That is about 78% less. The version before this one waited 90 seconds at most. So this one can wait longer, but it tries more models.
 
-1. **The 45 seconds is a limit on silence, not on total time.** A server that kept sending tiny pieces of data ran for 5.9 seconds with a 2-second limit. Tested. The app also asks Google to stop at 45 seconds, using a header called `X-Server-Timeout`. So this is unlikely with real Gemini, but the code does not guarantee it.
-2. **If my main model is already the backup model, there is no switch.** It tries the same model twice (`brain.py:63`). Tested.
-3. **The 10-minute memory is short-lived in practice.** It lives in the program's memory. Each typed command is a new program, and the page makes a new `Copilot` on each reload (`dashboard.py:159`). So it helps within one kit, or while the API is running. The README's "next 10 minutes" is too generous.
-4. **One failure is not cleaned up.** If the server sends an answer that is not valid JSON (a standard text format for data), the app stops with a raw Python error and not a friendly message. This showed up in the test above.
+A test with a server that never answers, and the limit set to 2 seconds, stopped after 8.0 seconds and 4 tries. So the logic works as described.
 
-**A whole kit** makes 2 to 4 requests. Each could take up to 90 seconds and still succeed, so the limit for a kit is about 180 to 360 seconds.
+**The 10-minute rest.** If a fallback gives the answer, my chosen model rests for 10 minutes and requests go straight to the fallbacks. If everything failed, nothing rests, so "Try again" starts with my chosen model. The memory lasts while the page or the API is running. In the terminal, each command is a new program, so it only lasts for that command.
+
+**One honest detail.** The 30 seconds is a limit on silence, not on total time. A server that keeps sending tiny pieces of data can take longer. Tested. The app also asks Google to stop at 30 seconds, using a header called `X-Server-Timeout`. So this is unlikely with real Gemini, but the code does not guarantee it.
+
+**A whole kit** makes 2 to 4 requests. If the chosen model is down, the first request can take up to 120 seconds. The later ones go straight to the fallbacks, up to 60 seconds each. So the limit for a kit is about 180 to 300 seconds.
 
 **What I see**
 
-- **During a retry, in the terminal:** "gemini-3.8-flash did not answer within 45 seconds. Run `copilot check` to see what is slow. Trying gemini-3.5-flash-lite..."
+- **During a retry, in the terminal:** "gemini-3.8-flash did not answer within 30 seconds. Trying gemini-3.5-flash-lite..."
 - **On the web page during a retry:** only "Working...". The retry message goes to the terminal.
-- **When it finally fails, in the terminal:** a red message, such as "gemini-3.5-flash-lite is overloaded on Google's side (503)."
-- **On the web page:** the same message in a red box. There is no retry button, but the original button is still there.
+- **When it finally fails:** the last problem, how many tries, and which models. For example: "gemini-3.1-flash-lite is overloaded on Google's side (503). Gave up after 4 tries (gemini-3.8-flash, gemini-3.5-flash-lite, gemini-3.1-flash-lite). Try again in a minute, or run `copilot check` to see what is slow."
+- **On the web page:** that message in a red box, with a **Try again** button under it.
 - **Through the API:** error code 502 with the same message.
+
+**How the button works** (`dashboard.py:38`). When the AI fails, the page remembers the action and its input. The button runs the same action again. If I pasted a posting, I do not have to paste it again. The button appears only when the AI fails, not for other errors, such as a link that cannot be opened.
 
 A failed `add` saves nothing. A failed `kit` keeps the old kit, if there was one.
 
@@ -381,15 +389,15 @@ All of these are plain text on my computer. They are not encrypted. They are lis
 
 ## 8. The tests
 
-There are **122 test cases**, from 66 test functions. All 122 passed when this report was written. They need no internet, no API key and no Gmail account.
+There are **135 test cases**, from 68 test functions. All 135 passed when this report was written. They need no internet, no API key and no Gmail account.
 
 | File | Cases | Covers |
 | --- | --- | --- |
 | `test_checker.py` | 50 | False claims are caught, true ones pass |
-| `test_brain.py` | 27 | Requests to Gemini and Claude, errors, timeouts, the backup model |
+| `test_brain.py` | 39 | Requests to Gemini and Claude, errors, timeouts, the fallback models |
 | `test_loop.py` | 16 | The full flow, duplicates, the one rewrite, privacy, reminders |
 | `test_intake.py` | 11 | Links, web pages, size limits, invented contacts |
-| `test_surfaces.py` | 10 | The commands, the API and the web page |
+| `test_surfaces.py` | 11 | The commands, the API, the web page and its "Try again" button |
 | `test_gmail.py` | 8 | Building the email, draft only, private token file |
 
 **What they do not test:** real Gemini, real Claude, real Gmail, or how good the writing is. The tests use `DemoBrain` (`demo.py`), which follows simple rules, and a fake Gmail.
@@ -446,7 +454,7 @@ Nothing between these lines looks at the score. The score only changes advice. B
 - `service.py:170` — `if checked.errors and not force:`
 - `service.py:173` — `f"The kit failed its fact check:\n{listed}\n"`
 - `cli.py:180` — `out.print(f"\nFix the errors with `copilot kit {job_id} --edit`.")`
-- `dashboard.py:122` — `if first.button(name, type="primary", disabled=bool(checked.errors), key=f"draft{job.id}"):`
+- `dashboard.py:130` — `if first.button(name, type="primary", disabled=bool(checked.errors), key=f"draft{job.id}"):`
 
 The kit is saved with its errors, so I can fix it by hand. In the terminal and the API I can also override the block with `--force`. The web page has no override.
 
@@ -469,18 +477,20 @@ It cannot log in to a site or run JavaScript (code that builds some pages in the
 
 ### f. The Gemini overload fix
 
+This changed when the retry feature was built.
+
 | Claim | Answer |
 | --- | --- |
-| 45-second limit per request | **True for each try.** One request can have 2 tries. It is a limit on silence (see section 5) |
-| How many retries? | **One retry**, so 2 tries in total |
-| Switch to a backup model? | **True**, unless my main model is already the backup |
-| Worst wait about 94 seconds | **False. It is about 90.** 94 is not in the code |
+| 45-second limit per request | **False now. It is 30 seconds for each try.** It is a limit on silence (see section 5) |
+| How many retries? | **Up to 3 retries**, so 4 tries in total |
+| Switch to a backup model? | **True.** There are two fallbacks, used after my chosen model fails twice in a row |
+| Worst wait about 94 seconds | **False. It is about 120.** It was 90 before this change. 94 was never in the code |
 | Down from about 540 | **True.** It was 3 × 180 seconds, plus short pauses |
 
-- `brain.py:28` — `GEMINI_TIMEOUT = 45  # seconds for one try; healthy answers take far less`
-- `brain.py:105` — `for last_try in (False, True):`
-- `brain.py:63` — `self.backup: str | None = GEMINI_BACKUP if model != GEMINI_BACKUP else None`
-- `brain.py:131` — `model = self.backup`
+- `brain.py:28` — `GEMINI_TIMEOUT = 30  # seconds for one try; healthy answers take far less`
+- `brain.py:30` — `GEMINI_FALLBACKS = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.8-flash")`
+- `brain.py:65` — `self.fallbacks = [m for m in GEMINI_FALLBACKS if m != model][:2]`
+- `brain.py:104` — `queue = [self.model] * 2 + self.fallbacks`
 
 The old settings are in commit `5076bfd`, in the old `brain.py`: `timeout=180_000` and `HttpRetryOptions(attempts=3)`.
 
@@ -546,35 +556,29 @@ The cause is the word "I" in the same part of the sentence. The first mistake it
 
 - A false claim with no number, technology or name passes (section 4).
 - The checker trusts my profile completely.
-- An answer from Google that is not valid JSON causes a raw error (section 5).
-- The README's "next 10 minutes" is not true across separate commands (section 5).
+- The 30-second limit is on silence, not on total time (section 5).
+- The fallback models have not been tried with real Gemini from this code. The tests use a stand-in.
 
 ---
 
-## 11. The feature I plan to build
+## 11. The retry feature (now built)
 
-**The plan:** if a Gemini request goes over 45 seconds, use another model, at most twice. Then fail cleanly and show a retry button.
+**The plan was:** if Gemini is too slow, use another model, at most twice. Then fail cleanly and show a retry button.
 
-| Part | State | What is missing |
-| --- | --- | --- |
-| Stop after 45 seconds | **Exists**, as a limit on silence | A limit on total time, if I want a strict 45 seconds |
-| Fall back to another model | **Exists, once** | A second backup. Today there is one backup and 2 tries |
-| Work when my main model is the backup | **Missing** | Pick a backup that is different from the main model |
-| Fail cleanly | **Mostly exists** | Catch the "not valid JSON" case |
-| Show what is happening on the page | **Missing** | The page only says "Working..." |
-| Retry button | **Missing** | A button under the error that repeats the same action |
-| Keep my pasted text after a failed add | **Missing** | The form is set to clear when I submit it (`dashboard.py:38`) |
-| Tests | **Partly exist** | Tests for the second fallback and for the button |
+| Part | State |
+| --- | --- |
+| Stop a slow try | **Built.** 30 seconds, down from 45. It is a limit on silence |
+| Fall back to other models | **Built.** After two failures in a row, two other models get one try each |
+| Work whichever model I choose | **Built.** A fallback is never the same as my chosen model |
+| Fail cleanly | **Built.** The message names the problem, the number of tries and the models |
+| Retry button | **Built**, on the web page |
+| Keep my pasted text after a failed add | **Built.** "Try again" uses the same text |
+| Tests | **Built.** They cover the order of models, giving up, the rest period and the button |
+| Show each retry on the page | **Not in the code.** The page only says "Working..." |
+| A strict limit on total time | **Not in the code** |
+| Proof with real, overloaded Gemini | **Missing.** The tests use a stand-in |
 
-**How to build it**
-
-1. In `brain.py`, replace the single backup with a list: main model, backup 1, backup 2. Skip any repeats.
-2. Loop over the list and stop at the first good answer.
-3. Keep the rule that a bad key, a wrong model name or a rate limit is not retried.
-4. In `dashboard.py`, remember the failed action and show "Try again" beside the error.
-5. Update the tests.
-
-**Know the cost.** Two fallbacks mean 3 tries. The worst wait would rise from 90 to **135 seconds**. A shorter limit, such as 30 seconds, would keep it at 90.
+**The trade-off.** More tries mean a better chance of an answer, but a longer worst wait: 120 seconds, not 90.
 
 ---
 
@@ -607,7 +611,7 @@ Only say what is true for me. Change the words so they sound like me.
 "The AI gives three scores: skills, experience and preferences. Python combines them as 50, 30 and 20 percent. 70 or more means apply. The three scores are still the AI's opinion."
 
 **9. What happens if Gemini is slow?**
-"Each try waits 45 seconds. Then it tries once more on a lighter model. The worst wait is about 90 seconds. It used to be about 540. If both fail, I see a clear message."
+"Each try waits 30 seconds. If my chosen model fails twice, it tries two other models. The worst wait is about 120 seconds. It used to be about 540. If all fail, I see a clear message and a Try again button."
 
 **10. Can it send an email by mistake?**
 "There is no sending code in it. It only creates drafts. A test fails if someone adds common sending code. Google's permission would allow sending, so the limit is in my code."
@@ -622,10 +626,10 @@ Only say what is true for me. Change the words so they sound like me.
 "The posting goes inside tags, and the prompt says to treat it as data. The posting cannot close the tag early. The checker is a second layer. This lowers the risk, but does not remove it."
 
 **14. How did you test it?**
-"There are 122 automated tests. They use a fake AI and a fake Gmail, so they are fast and free. They test my code, not the quality of the writing. I have used real Gemini on one real job so far."
+"There are 135 automated tests. They use a fake AI and a fake Gmail, so they are fast and free. They test my code, not the quality of the writing. I have used real Gemini on one real job so far."
 
 **15. What would you improve next?**
-"First, a fresh test set for the checker. Then a rule for inflated words like 'led'. I also want a second backup model and a retry button on the page."
+"First, a fresh test set for the checker. Then a rule for inflated words like 'led'. I also want to test it on more real jobs."
 
 ---
 
@@ -692,11 +696,18 @@ Only say what is true for me. Change the words so they sound like me.
 
  EVERY GEMINI REQUEST ABOVE WORKS LIKE THIS:
 
-   Try 1: my chosen model, 45 seconds
-      | slow or busy                  | bad key, rate limit,
+   Try 1: my chosen model, 30 seconds
+      | slow or busy                  | bad key or
       v                               | wrong model name
-   Try 2: backup model, 45 seconds    |
+   Try 2: my chosen model again       |
+      | fails twice in a row          |
+      v                               |
+   Try 3: fallback model 1            |
+      | fails                         |
+      v                               |
+   Try 4: fallback model 2            |
       | fails                         |
       v                               v
    Clear error message <--------------+
+   and a "Try again" button on the page
 ```

@@ -13,7 +13,7 @@ import job_copilot
 from conftest import POSTING
 from job_copilot.api import create_app
 from job_copilot.cli import app
-from job_copilot.errors import CopilotError
+from job_copilot.errors import BrainError, CopilotError
 from job_copilot.profile import example_text, parse_profile
 
 run = CliRunner().invoke
@@ -123,6 +123,40 @@ def test_page_loop(pilot):
     job = pilot.store.get(1)
     assert job.score and job.kit
     assert any("Fact check passed" in s.value for s in page.success)
+
+
+def test_page_offers_to_try_again_when_the_ai_fails(pilot, monkeypatch):
+    from job_copilot.demo import DemoBrain
+
+    real, failures = DemoBrain.ask, []
+
+    def flaky(self, *args, **kwargs):
+        if len(failures) < 2:
+            failures.append(1)
+            raise BrainError("every model is busy")
+        return real(self, *args, **kwargs)
+
+    def press(name):
+        next(b for b in page.button if b.label == name).click()
+        page.run()
+        assert not page.exception
+
+    page = _page().run()
+    monkeypatch.setattr(DemoBrain, "ask", flaky)
+    page.text_area[0].set_value(POSTING)
+    press("Add job")
+    assert "every model is busy" in page.error[0].value.replace("\\", "")
+    press("Try again")  # fails again, and offers the button again
+    assert page.error and not pilot.jobs()
+    press("Try again")  # still has the pasted text
+    assert not page.error and pilot.store.get(1).fields.company == "Harbor Analytics"
+    assert not any(b.label == "Try again" for b in page.button)
+
+    failures.clear()
+    press("Score the fit")
+    press("Try again")
+    press("Try again")
+    assert pilot.store.get(1).score
 
 
 def test_example_profile_and_typos():

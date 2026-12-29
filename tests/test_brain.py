@@ -12,6 +12,7 @@ from google import genai
 from google.genai import errors as genai_errors
 from google.genai import types
 
+from job_copilot import brain as brain_module
 from job_copilot.brain import ClaudeBrain, GeminiBrain, get_brain
 from job_copilot.config import Settings, load_settings
 from job_copilot.errors import BrainError
@@ -157,56 +158,89 @@ def test_gemini_failures_become_readable_errors(setup, message):
 
 
 class _Flaky:
-    """Stands in for the SDK client: fails with each given error in turn, then hangs up."""
+    """Stands in for the SDK client: raises or returns each given thing in turn."""
 
     def __init__(self, *problems):
-        self.models, self.problems, self.calls = self, list(problems), 0
+        self.models, self.problems, self.used = self, list(problems), []
 
-    def generate_content(self, **kwargs):
-        self.calls += 1
+    def generate_content(self, model, **kwargs):
+        self.used.append(model)
         problem = self.problems.pop(0)
         if isinstance(problem, Exception):
             raise problem
         return problem
 
 
-def test_gemini_timeouts_are_retried_once_and_reported(caplog):
-    for kind in (httpx, httpx2):
-        client = _Flaky(kind.ReadTimeout("slow"), kind.ReadTimeout("slow"))
-        with pytest.raises(BrainError, match="copilot check"):
-            GeminiBrain("gemini-3.8-flash", client).ask("s", "u", EmailPart)
-        assert client.calls == 2
-    assert "Trying gemini-3.5-flash-lite" in caplog.text
+def _answer():
+    content = types.Content(parts=[types.Part(text=json.dumps(ANSWER))])
+    candidate = types.Candidate(content=content, finish_reason="STOP")
+    return types.GenerateContentResponse(candidates=[candidate])
 
 
-def test_gemini_retry_rules():
-    for status, tries in ((503, 2), (429, 1), (403, 1)):
-        brain, seen = gemini(status=status)
-        with pytest.raises(BrainError):
-            brain.ask("s", "u", EmailPart)
-        assert len(seen) == tries
+def _error(status):
+    kind = genai_errors.ServerError if status >= 500 else genai_errors.ClientError
+    return kind(status, {"error": {"message": "nope"}})
 
 
-def test_a_busy_model_hands_over_to_the_backup():
-    used = []
+MAIN, FIRST, SECOND = "gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"
+SLOW, BUSY, LIMIT = httpx2.ReadTimeout("slow"), _error(503), _error(429)
 
-    class Busy:
-        def generate_content(self, model, **kwargs):
-            used.append(model)
-            if model == "gemini-3.8-flash":
-                raise genai_errors.ServerError(503, {"error": {"message": "overloaded"}})
-            candidate = types.Candidate(
-                content=types.Content(parts=[types.Part(text=json.dumps(ANSWER))]),
-                finish_reason="STOP",
-            )
-            return types.GenerateContentResponse(candidates=[candidate])
 
-    client = Busy()
-    client.models = client
-    brain = GeminiBrain("gemini-3.8-flash", client)
-    assert brain.ask("s", "u", EmailPart) == EmailPart(**ANSWER)
-    brain.ask("s", "u", EmailPart)  # goes straight to the backup for a while
-    assert used == ["gemini-3.8-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]
+@pytest.mark.parametrize(
+    ("problems", "used"),
+    [
+        ([], [MAIN]),
+        ([BUSY], [MAIN, MAIN]),
+        ([SLOW, httpx.ReadTimeout("slow")], [MAIN, MAIN, FIRST]),
+        ([SLOW, BUSY, SLOW], [MAIN, MAIN, FIRST, SECOND]),
+        ([json.JSONDecodeError("bad", "", 0)], [MAIN, MAIN]),
+        ([LIMIT], [MAIN, FIRST]),  # limits are per model, so the same one is not asked again
+        ([BUSY, BUSY, _error(404)], [MAIN, MAIN, FIRST, SECOND]),  # a retired fallback
+    ],
+)
+def test_two_failures_in_a_row_move_to_other_models(problems, used):
+    client = _Flaky(*problems, _answer())
+    assert GeminiBrain(MAIN, client).ask("s", "u", EmailPart) == EmailPart(**ANSWER)
+    assert client.used == used
+
+
+@pytest.mark.parametrize(
+    ("problem", "tries", "message"),
+    [
+        (SLOW, 4, "within 30 seconds. Gave up after 4 tries"),
+        (BUSY, 4, "overloaded"),
+        (LIMIT, 3, "rate limit"),
+        (httpx2.ConnectError("offline"), 2, "connection"),  # other models would not help
+        (_error(403), 1, "GEMINI_API_KEY"),
+        (_error(404), 1, "COPILOT_MODEL"),
+    ],
+)
+def test_it_gives_up_with_a_clear_message(problem, tries, message, caplog):
+    client = _Flaky(*[problem] * 9)
+    with pytest.raises(BrainError, match=message):
+        GeminiBrain(MAIN, client).ask("s", "u", EmailPart)
+    assert len(client.used) == tries
+    assert len(caplog.records) == tries - 1  # each new try is announced
+
+
+def test_a_busy_model_rests_only_after_a_fallback_worked():
+    client = _Flaky(BUSY, BUSY, _answer(), _answer(), _answer())
+    GeminiBrain(MAIN, client).ask("s", "u", EmailPart)
+    GeminiBrain(MAIN, client).ask("s", "u", EmailPart)  # a new Brain, as after a page reload
+    assert client.used == [MAIN, MAIN, FIRST, FIRST]
+
+    brain_module._resting.clear()
+    failed = _Flaky(*[BUSY] * 4, _answer())
+    with pytest.raises(BrainError):
+        GeminiBrain(MAIN, failed).ask("s", "u", EmailPart)
+    GeminiBrain(MAIN, failed).ask("s", "u", EmailPart)  # "Try again" starts from the top
+    assert failed.used[-1] == MAIN
+
+
+def test_a_fallback_is_never_the_chosen_model():
+    for model in (MAIN, FIRST, SECOND, "gemini-3.6-flash"):
+        others = GeminiBrain(model, object()).fallbacks
+        assert len(others) == 2 and model not in others
 
 
 def test_missing_gemini_key_explains_what_to_do(tmp_path):
